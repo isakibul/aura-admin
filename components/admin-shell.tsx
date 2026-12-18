@@ -210,7 +210,7 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-bg text-text">
+    <div className="flex min-h-screen text-text">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-60 shrink-0 bg-surface sticky top-0 h-screen">
         {sidebarContent}

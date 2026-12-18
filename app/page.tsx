@@ -403,7 +403,7 @@ export default function AdminPage() {
 
   if (!user || user.role !== "ADMIN") {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
         <div className="rounded-2xl border border-border bg-surface p-8 max-w-sm w-full space-y-4 shadow-sm">
           <div className="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
             403 · Access Denied
