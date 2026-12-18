@@ -1,6 +1,12 @@
 "use client";
 
+import React from "react";
 import type { AdminTab } from "@/components/admin-shell";
+import {
+  PackageIcon,
+  ShoppingBagIcon,
+  UsersIcon,
+} from "@/components/icons";
 import { Badge, statusTone } from "@/components/ui";
 import type { Order, Product } from "@/lib/types";
 
@@ -19,26 +25,49 @@ type OverviewTabProps = {
   onNavigate: (tab: AdminTab) => void;
 };
 
+function DollarIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" x2="12" y1="2" y2="22" />
+      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </svg>
+  );
+}
+
 function StatCard({
   label,
   value,
   hint,
+  icon,
   accent,
+  delay = 0,
 }: {
   label: string;
   value: string;
   hint: string;
+  icon: React.ReactNode;
   accent?: string;
+  delay?: number;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
-      <div className="text-xs font-medium text-text-muted">{label}</div>
+    <div
+      className="glass-card rounded-2xl p-5 animate-fade-up"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-subtle">
+          {label}
+        </span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
+          {icon}
+        </span>
+      </div>
       <div
-        className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${accent || "text-text"}`}
+        className={`mt-3 text-2xl font-semibold tracking-tight tabular-nums ${accent || "text-text"}`}
       >
         {value}
       </div>
-      <div className="mt-1 text-xs text-text-subtle">{hint}</div>
+      <div className="mt-1 text-xs text-text-muted">{hint}</div>
     </div>
   );
 }
@@ -63,38 +92,43 @@ export function OverviewTab({
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Total Revenue"
+          label="Revenue"
           value={`$${metrics.revenue.toFixed(2)}`}
           hint="Excluding cancelled orders"
-          accent="text-text"
+          icon={<DollarIcon className="h-4 w-4" />}
+          delay={0}
         />
         <StatCard
           label="Pending Orders"
           value={String(metrics.pendingOrders)}
           hint={`${metrics.totalOrders} total orders`}
+          icon={<ShoppingBagIcon className="h-4 w-4" />}
           accent={
             metrics.pendingOrders > 0
               ? "text-amber-600 dark:text-amber-400"
               : "text-text"
           }
+          delay={50}
         />
         <StatCard
-          label="Active Products"
+          label="Active Objects"
           value={`${metrics.publishedProducts} / ${metrics.totalProducts}`}
           hint="Published in storefront"
-          accent="text-emerald-600 dark:text-emerald-400"
+          icon={<PackageIcon className="h-4 w-4" />}
+          delay={100}
         />
         <StatCard
-          label="Registered Users"
+          label="Users"
           value={String(metrics.totalUsers)}
           hint="Across storefront & admin"
+          icon={<UsersIcon className="h-4 w-4" />}
+          delay={150}
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Recent Orders */}
-        <section className="lg:col-span-7 rounded-xl border border-border bg-surface shadow-2xs overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <section className="glass-card lg:col-span-7 rounded-2xl overflow-hidden animate-fade-up" style={{ animationDelay: "180ms" }}>
+          <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <h2 className="text-sm font-semibold text-text">Recent Orders</h2>
             <button
               type="button"
@@ -105,7 +139,7 @@ export function OverviewTab({
             </button>
           </div>
           {recentOrders.length === 0 ? (
-            <div className="px-5 py-10 text-center text-sm text-text-muted">
+            <div className="px-5 py-12 text-center text-sm text-text-muted">
               No orders placed yet.
             </div>
           ) : (
@@ -113,7 +147,7 @@ export function OverviewTab({
               {recentOrders.map((order) => (
                 <div
                   key={order.id}
-                  className="flex items-center justify-between gap-4 px-5 py-3 text-sm hover:bg-surface-hover/50 transition-colors"
+                  className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm hover:bg-surface-hover transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-medium text-text truncate">
@@ -136,9 +170,8 @@ export function OverviewTab({
           )}
         </section>
 
-        {/* Low Stock Watch */}
-        <section className="lg:col-span-5 rounded-xl border border-border bg-surface shadow-2xs overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <section className="glass-card lg:col-span-5 rounded-2xl overflow-hidden animate-fade-up" style={{ animationDelay: "220ms" }}>
+          <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <h2 className="text-sm font-semibold text-text">Inventory Watch</h2>
             <button
               type="button"
@@ -149,7 +182,7 @@ export function OverviewTab({
             </button>
           </div>
           {lowStockProducts.length === 0 ? (
-            <div className="px-5 py-10 text-center text-sm text-text-muted">
+            <div className="px-5 py-12 text-center text-sm text-text-muted">
               All products are well stocked.
             </div>
           ) : (
@@ -161,7 +194,7 @@ export function OverviewTab({
                 return (
                   <div
                     key={product.id}
-                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-surface-hover/50 transition-colors"
+                    className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm hover:bg-surface-hover transition-colors"
                   >
                     <div className="min-w-0">
                       <div className="font-medium text-text truncate">

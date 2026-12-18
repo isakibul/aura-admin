@@ -76,15 +76,18 @@ export default function LoginPage() {
             height={44}
             className="h-11 w-11 rounded-xl object-cover ring-1 ring-border shadow-xs mb-4"
           />
-          <h1 className="text-xl font-semibold tracking-tight text-text">
-            Sign in to Aura Admin
+          <h1 className="text-2xl font-semibold tracking-tight text-text">
+            Aura{" "}
+            <span className="font-editorial font-normal text-accent-text text-[1.12em]">
+              Admin
+            </span>
           </h1>
           <p className="mt-1 text-sm text-text-muted">
             Enter your administrator credentials to continue
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+        <div className="glass-card rounded-2xl p-6 shadow-lg">
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-text-muted">

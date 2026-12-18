@@ -180,9 +180,9 @@ export function AdminShell({
             <ExternalLinkIcon className="h-3.5 w-3.5" />
           </a>
         )}
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-bg/60 p-2.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-solid/60 p-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-white">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-accent-fg">
               {initials}
             </div>
             <div className="min-w-0 leading-tight">
@@ -212,7 +212,7 @@ export function AdminShell({
   return (
     <div className="flex min-h-screen text-text">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-60 shrink-0 bg-surface sticky top-0 h-screen">
+      <aside className="hidden lg:block w-60 shrink-0 bg-surface backdrop-blur-xl sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -223,7 +223,7 @@ export function AdminShell({
             onClick={() => setMobileOpen(false)}
             className="fixed inset-0 bg-black/40 backdrop-blur-xs"
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-surface shadow-2xl">
+          <aside className="relative z-10 w-64 max-w-[80vw] bg-surface-solid shadow-2xl">
             {sidebarContent}
           </aside>
         </div>
@@ -231,7 +231,7 @@ export function AdminShell({
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-4 border-b border-border bg-surface px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-4 border-b border-border bg-surface backdrop-blur-xl px-4 sm:px-6">
           <div className="flex items-center">
             <button
               type="button"
