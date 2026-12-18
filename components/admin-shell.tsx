@@ -231,7 +231,7 @@ export function AdminShell({
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-4 border-b border-border bg-surface backdrop-blur-xl px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-15 shrink-0 items-center justify-between gap-4 border-b border-border bg-surface backdrop-blur-xl px-4 sm:px-6">
           <div className="flex items-center">
             <button
               type="button"
