@@ -1,0 +1,271 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  HistoryIcon,
+  PackageIcon,
+  PencilIcon,
+  PlusIcon,
+  SearchIcon,
+  TrashIcon,
+} from "@/components/icons";
+import {
+  Badge,
+  EmptyState,
+  btnPrimaryCls,
+  btnSecondaryCls,
+  inputCls,
+  selectCls,
+  statusTone,
+} from "@/components/ui";
+import type { Product, ProductStatus } from "@/lib/types";
+
+type ProductsTabProps = {
+  products: Product[];
+  stockMap: Record<string, number>;
+  onOpenCreate: () => void;
+  onEdit: (product: Product) => void;
+  onDelete: (product: Product) => void;
+  onInitInventory: (product: Product) => void;
+  onAdjustStock: (inventoryId: string, action: "In" | "Out", qty: number) => void;
+  onInspectInventory: (inventoryId: string) => void;
+};
+
+export function ProductsTab({
+  products,
+  stockMap,
+  onOpenCreate,
+  onEdit,
+  onDelete,
+  onInitInventory,
+  onAdjustStock,
+  onInspectInventory,
+}: ProductsTabProps) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | ProductStatus>("ALL");
+  const [stockQty, setStockQty] = useState<Record<string, string>>({});
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+      );
+    });
+  }, [products, search, statusFilter]);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-subtle" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name or SKU..."
+            className={`${inputCls} pl-9`}
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as "ALL" | ProductStatus)
+          }
+          className={selectCls}
+        >
+          <option value="ALL">All statuses</option>
+          <option value="PUBLISHED">Published</option>
+          <option value="DRAFT">Draft</option>
+          <option value="UNLISTED">Unlisted</option>
+        </select>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={<PackageIcon className="h-5 w-5" />}
+          title="No products found"
+          description={
+            products.length === 0
+              ? "Add your first product to start building the Aura Shop catalog."
+              : "Try adjusting your search or status filter."
+          }
+          action={
+            products.length === 0 ? (
+              <button
+                type="button"
+                onClick={onOpenCreate}
+                className={btnPrimaryCls}
+              >
+                <PlusIcon className="h-4 w-4" />
+                New product
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="rounded-xl border border-border bg-surface shadow-2xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-border bg-surface-muted/60 text-xs font-medium text-text-muted">
+                  <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Price</th>
+                  <th className="px-4 py-3">Inventory</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filtered.map((product) => {
+                  const invId = product.inventoryId;
+                  const qty = invId ? stockMap[invId] : undefined;
+                  const rawInput = invId ? stockQty[invId] ?? "" : "";
+
+                  return (
+                    <tr
+                      key={product.id}
+                      className="hover:bg-surface-hover/50 transition-colors"
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3 min-w-[200px]">
+                          {product.imageUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover bg-surface-muted"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-muted text-text-subtle">
+                              <PackageIcon className="h-4 w-4" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-medium text-text truncate max-w-[240px]">
+                              {product.name}
+                            </div>
+                            <div className="font-mono text-xs text-text-subtle">
+                              {product.sku}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <Badge tone={statusTone(product.status)}>
+                          {product.status}
+                        </Badge>
+                      </td>
+
+                      <td className="px-4 py-3 text-right font-mono font-medium text-text tabular-nums">
+                        ${Number(product.price).toFixed(2)}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        {!invId ? (
+                          <button
+                            type="button"
+                            onClick={() => onInitInventory(product)}
+                            className={`${btnSecondaryCls} text-xs py-1 px-2.5`}
+                          >
+                            Initialize
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`font-mono text-xs font-semibold tabular-nums w-9 ${
+                                qty === 0
+                                  ? "text-rose-600 dark:text-rose-400"
+                                  : qty !== undefined && qty <= 5
+                                    ? "text-amber-600 dark:text-amber-400"
+                                    : "text-text"
+                              }`}
+                            >
+                              {qty ?? "—"}
+                            </span>
+                            <input
+                              type="number"
+                              min={1}
+                              value={rawInput}
+                              onChange={(e) =>
+                                setStockQty((prev) => ({
+                                  ...prev,
+                                  [invId]: e.target.value,
+                                }))
+                              }
+                              placeholder="10"
+                              className="w-16 rounded-md border border-border bg-surface px-2 py-1 text-xs font-mono text-text focus:border-accent focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const n = Number(rawInput || "10");
+                                onAdjustStock(invId, "In", n);
+                                setStockQty((prev) => ({ ...prev, [invId]: "" }));
+                              }}
+                              title="Add stock"
+                              className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20 cursor-pointer"
+                            >
+                              +In
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const n = Number(rawInput || "10");
+                                onAdjustStock(invId, "Out", n);
+                                setStockQty((prev) => ({ ...prev, [invId]: "" }));
+                              }}
+                              title="Remove stock"
+                              className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 cursor-pointer"
+                            >
+                              -Out
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onInspectInventory(invId)}
+                              title="Stock history"
+                              aria-label="Stock history"
+                              className="rounded-md p-1.5 text-text-muted hover:bg-surface-hover hover:text-text cursor-pointer"
+                            >
+                              <HistoryIcon className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onEdit(product)}
+                            title="Edit product"
+                            aria-label="Edit product"
+                            className="rounded-lg p-1.5 text-text-muted hover:bg-surface-hover hover:text-text transition-colors cursor-pointer"
+                          >
+                            <PencilIcon className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete(product)}
+                            title="Delete product"
+                            aria-label="Delete product"
+                            className="rounded-lg p-1.5 text-text-muted hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                          >
+                            <TrashIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,8 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { btnPrimaryCls, inputCls } from "@/components/ui";
 import { useToast } from "@/context/toast-context";
 
 const DEMO_ADMIN_EMAIL = process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL || "";
@@ -37,7 +40,7 @@ export default function LoginPage() {
         );
       }
 
-      showToast("Signed in to Aura Admin", "success");
+      showToast("Welcome back", "success");
       const rawCallback =
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("callbackUrl")
@@ -59,92 +62,103 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-16 sm:px-6">
-      <div className="card-surface rounded-2xl p-7">
-        <div className="font-mono text-xs text-amber-400 mb-2">
-          ADMIN SIGN IN
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-12">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
+
+      <div className="w-full max-w-sm space-y-6">
+        <div className="flex flex-col items-center text-center">
+          <Image
+            src="/logo.jpg"
+            alt="Aura Shop"
+            width={44}
+            height={44}
+            className="h-11 w-11 rounded-xl object-cover ring-1 ring-border shadow-xs mb-4"
+          />
+          <h1 className="text-xl font-semibold tracking-tight text-text">
+            Sign in to Aura Admin
+          </h1>
+          <p className="mt-1 text-sm text-text-muted">
+            Enter your administrator credentials to continue
+          </p>
         </div>
-        <h1 className="text-2xl font-bold text-white mb-6">
-          Connect to Aura Admin
-        </h1>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          <div>
-            <label className="block font-mono text-xs text-slate-400 mb-1.5">
-              EMAIL
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@aura.shop"
-              className="w-full rounded-xl border border-white/10 bg-[#080a10] px-4 py-2.5 text-sm text-white focus:border-amber-400/50 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block font-mono text-xs text-slate-400 mb-1.5">
-              PASSWORD
-            </label>
-            <div className="relative">
+        <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-text-muted">
+                Email address
+              </label>
               <input
-                type={showPassword ? "text" : "password"}
+                type="email"
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl border border-white/10 bg-[#080a10] px-4 py-2.5 pr-16 text-sm text-white focus:border-amber-400/50 focus:outline-none"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@aura.shop"
+                className={inputCls}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-400 hover:text-amber-300 cursor-pointer"
-              >
-                {showPassword ? "HIDE" : "SHOW"}
-              </button>
             </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="glow-amber w-full rounded-xl border border-amber-500/45 bg-amber-500/20 py-3 font-mono text-xs font-semibold text-amber-100 hover:bg-amber-500/30 disabled:opacity-40 cursor-pointer"
-          >
-            {submitting ? "AUTHENTICATING..." : "SIGN IN →"}
-          </button>
-        </form>
-
-        {DEMO_ADMIN_EMAIL && DEMO_ADMIN_PASSWORD && (
-          <div className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="font-mono text-[10px] tracking-wider text-amber-300">
-                DEMO ADMIN
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(DEMO_ADMIN_EMAIL);
-                  setPassword(DEMO_ADMIN_PASSWORD);
-                  showToast("Demo admin credentials filled", "info");
-                }}
-                className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-amber-200 hover:bg-amber-500/25 transition-colors cursor-pointer"
-              >
-                USE DEMO ADMIN
-              </button>
-            </div>
-            <div className="space-y-1 font-mono text-[11px] text-slate-300">
-              <div>
-                <span className="text-slate-500">Email:</span>{" "}
-                {DEMO_ADMIN_EMAIL}
-              </div>
-              <div>
-                <span className="text-slate-500">Pass:</span>{" "}
-                {DEMO_ADMIN_PASSWORD}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-text-muted">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={`${inputCls} pr-14`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-text-subtle hover:text-text cursor-pointer"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
               </div>
             </div>
-          </div>
-        )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className={`${btnPrimaryCls} w-full py-2.5`}
+            >
+              {submitting ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+
+          {DEMO_ADMIN_EMAIL && DEMO_ADMIN_PASSWORD && (
+            <div className="mt-5 rounded-xl border border-border bg-surface-muted/70 p-3.5">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
+                  Demo account
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(DEMO_ADMIN_EMAIL);
+                    setPassword(DEMO_ADMIN_PASSWORD);
+                    showToast("Demo credentials filled", "info");
+                  }}
+                  className="text-xs font-medium text-accent-text hover:underline cursor-pointer"
+                >
+                  Fill credentials
+                </button>
+              </div>
+              <div className="space-y-0.5 font-mono text-[11px] text-text-muted">
+                <div>{DEMO_ADMIN_EMAIL}</div>
+                <div>{DEMO_ADMIN_PASSWORD}</div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -1,25 +1,37 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { auth } from "@/auth";
-import { AdminNavbar } from "@/components/admin-navbar";
 import { AppSessionProvider } from "@/components/app-session-provider";
+import { ThemeProvider } from "@/context/theme-context";
 import { ToastProvider } from "@/context/toast-context";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Aura Admin | Control Console",
-  description: "Admin dashboard for managing Aura Shop products, orders, users, and emails.",
+  title: "Aura Admin",
+  description: "Manage Aura Shop products, inventory, orders, users, and emails.",
 };
+
+const themeScript = `
+(function() {
+  try {
+    var stored = localStorage.getItem('aura-theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (stored === 'dark' || (!stored && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    }
+  } catch (e) {}
+})();
+`;
 
 export default async function RootLayout({
   children,
@@ -31,15 +43,18 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <ToastProvider>
-          <AppSessionProvider session={session}>
-            <AdminNavbar />
-            <main className="flex-1">{children}</main>
-          </AppSessionProvider>
-        </ToastProvider>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="min-h-full bg-bg text-text">
+        <ThemeProvider>
+          <ToastProvider>
+            <AppSessionProvider session={session}>{children}</AppSessionProvider>
+          </ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
