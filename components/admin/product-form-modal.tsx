@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { UploadIcon } from "@/components/icons";
+import { UploadIcon, XIcon } from "@/components/icons";
 import {
   Modal,
   btnPrimaryCls,
@@ -10,6 +10,8 @@ import {
   selectCls,
 } from "@/components/ui";
 import type { Product, ProductStatus } from "@/lib/types";
+
+const IMAGE_SLOTS = ["Cover", "Angle 2", "Angle 3", "Angle 4"] as const;
 
 type ProductFormModalProps = {
   open: boolean;
@@ -21,6 +23,7 @@ type ProductFormModalProps = {
     name: string;
     price: number;
     imageUrl?: string | null;
+    images?: string[];
     description?: string;
     status: ProductStatus;
   }) => Promise<boolean>;
@@ -37,10 +40,10 @@ export function ProductFormModal({
   const [sku, setSku] = useState("");
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [images, setImages] = useState<string[]>(["", "", "", ""]);
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<ProductStatus>("PUBLISHED");
-  const [uploading, setUploading] = useState(false);
+  const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -49,39 +52,61 @@ export function ProductFormModal({
       setSku(product.sku);
       setName(product.name);
       setPrice(String(product.price));
-      setImageUrl(product.imageUrl || "");
+      const existing =
+        product.images && product.images.length > 0
+          ? product.images
+          : product.imageUrl
+            ? [product.imageUrl]
+            : [];
+      setImages(IMAGE_SLOTS.map((_, idx) => existing[idx] || ""));
       setDescription(product.description || "");
       setStatus(product.status);
     } else {
       setSku("");
       setName("");
       setPrice("");
-      setImageUrl("");
+      setImages(["", "", "", ""]);
       setDescription("");
       setStatus("PUBLISHED");
     }
   }, [open, product]);
 
-  const handleFileChange = async (file: File | undefined) => {
+  const updateSlot = (idx: number, value: string) => {
+    setImages((prev) => prev.map((item, i) => (i === idx ? value : item)));
+  };
+
+  const makeCover = (idx: number) => {
+    if (idx === 0) return;
+    setImages((prev) => {
+      const next = [...prev];
+      const [picked] = next.splice(idx, 1);
+      next.unshift(picked);
+      return next;
+    });
+  };
+
+  const handleFileChange = async (idx: number, file: File | undefined) => {
     if (!file) return;
-    setUploading(true);
+    setUploadingSlot(idx);
     try {
       const url = await onUploadImage(file);
-      if (url) setImageUrl(url);
+      if (url) updateSlot(idx, url);
     } finally {
-      setUploading(false);
+      setUploadingSlot(null);
     }
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    const cleanedImages = images.map((url) => url.trim()).filter(Boolean);
     try {
       const ok = await onSubmit({
         ...(isEdit ? {} : { sku }),
         name,
         price: Number(price),
-        imageUrl: imageUrl ? imageUrl : isEdit ? null : undefined,
+        imageUrl: cleanedImages[0] ?? (isEdit ? null : undefined),
+        images: cleanedImages,
         description: description || (isEdit ? "" : undefined),
         status,
       });
@@ -91,10 +116,13 @@ export function ProductFormModal({
     }
   };
 
+  const uploading = uploadingSlot !== null;
+
   return (
     <Modal
       open={open}
       onClose={onClose}
+      maxWidth="max-w-xl"
       title={isEdit ? "Edit product" : "New product"}
       subtitle={isEdit ? `SKU: ${product?.sku}` : "Add a new item to the catalog"}
     >
@@ -165,40 +193,92 @@ export function ProductFormModal({
           </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
             <label className="block text-xs font-medium text-text-muted">
-              Product image
+              Product images (4 angles)
             </label>
-            <label className={`${btnSecondaryCls} text-xs py-1 px-2.5`}>
-              <UploadIcon className="h-3.5 w-3.5" />
-              {uploading ? "Uploading..." : "Upload file"}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                disabled={uploading}
-                onChange={(e) => void handleFileChange(e.target.files?.[0])}
-                className="hidden"
-              />
-            </label>
+            <span className="font-mono text-[11px] text-text-subtle">
+              {images.filter((u) => u.trim()).length}/4 added
+            </span>
           </div>
-          <input
-            type="text"
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            placeholder="https://... or /products/item.jpg"
-            className={inputCls}
-          />
-          {imageUrl && (
-            <div className="overflow-hidden rounded-xl border border-border bg-surface-muted h-36 flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imageUrl}
-                alt="Preview"
-                className="h-full w-full object-contain"
-              />
-            </div>
-          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {IMAGE_SLOTS.map((label, idx) => {
+              const url = images[idx];
+              const isUploading = uploadingSlot === idx;
+              return (
+                <div
+                  key={label}
+                  className="rounded-xl border border-border bg-surface/60 p-2.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-text-muted">
+                      {label}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {idx > 0 && url.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => makeCover(idx)}
+                          className="text-[11px] text-accent-text hover:underline cursor-pointer"
+                        >
+                          Set cover
+                        </button>
+                      )}
+                      <label className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-text hover:bg-surface-hover cursor-pointer">
+                        <UploadIcon className="h-3 w-3" />
+                        {isUploading ? "..." : "Upload"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          disabled={uploading}
+                          onChange={(e) =>
+                            void handleFileChange(idx, e.target.files?.[0])
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                      {url.trim() && (
+                        <button
+                          type="button"
+                          aria-label={`Clear ${label}`}
+                          onClick={() => updateSlot(idx, "")}
+                          className="rounded p-0.5 text-text-subtle hover:bg-surface-hover hover:text-text cursor-pointer"
+                        >
+                          <XIcon className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="relative h-24 overflow-hidden rounded-lg border border-border bg-surface-muted flex items-center justify-center">
+                    {url.trim() ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={url}
+                        alt={label}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-[11px] text-text-subtle">
+                        No image
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={url}
+                    onChange={(e) => updateSlot(idx, e.target.value)}
+                    placeholder={
+                      idx === 0
+                        ? "/products/item.jpg"
+                        : `/products/item-${idx + 1}.jpg`
+                    }
+                    className={`${inputCls} text-xs py-1`}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         <div className="space-y-1">

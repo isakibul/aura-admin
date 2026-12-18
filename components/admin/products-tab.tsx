@@ -131,10 +131,10 @@ export function ProductsTab({
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3 min-w-[200px]">
-                          {product.imageUrl ? (
+                          {product.imageUrl || product.images?.[0] ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
-                              src={product.imageUrl}
+                              src={product.imageUrl || product.images?.[0]}
                               alt={product.name}
                               className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover bg-surface-muted"
                             />
@@ -149,6 +149,11 @@ export function ProductsTab({
                             </div>
                             <div className="font-mono text-xs text-text-subtle">
                               {product.sku}
+                              {(product.images?.length ?? 0) > 0 && (
+                                <span className="ml-2 text-text-muted">
+                                  · {product.images!.length}/4 imgs
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

@@ -205,6 +205,7 @@ export default function AdminPage() {
     name: string;
     price: number;
     imageUrl?: string | null;
+    images?: string[];
     description?: string;
     status: ProductStatus;
   }) => {
