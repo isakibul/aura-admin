@@ -104,13 +104,13 @@ export function EmailsTab({ emails, onSendEmail }: EmailsTabProps) {
 
       <section className="lg:col-span-8 space-y-4">
         <div className="relative max-w-sm">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-subtle" />
+          <SearchIcon className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 text-text-subtle" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter sent emails..."
-            className={`${inputCls} pl-9`}
+            className={`${inputCls} pl-7`}
           />
         </div>
 
