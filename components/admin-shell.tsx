@@ -44,29 +44,6 @@ type AdminShellProps = {
   children: React.ReactNode;
 };
 
-const TAB_TITLES: Record<AdminTab, { title: string; subtitle: string }> = {
-  overview: {
-    title: "Overview",
-    subtitle: "Store performance and recent activity",
-  },
-  products: {
-    title: "Products",
-    subtitle: "Manage catalog items, pricing, and stock levels",
-  },
-  orders: {
-    title: "Orders",
-    subtitle: "Review customer orders and update fulfillment status",
-  },
-  users: {
-    title: "Users",
-    subtitle: "Manage accounts, roles, and verification status",
-  },
-  emails: {
-    title: "Emails",
-    subtitle: "Send notifications and inspect delivery logs",
-  },
-};
-
 export function AdminShell({
   activeTab,
   onTabChange,
@@ -151,7 +128,8 @@ export function AdminShell({
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 p-3 overflow-y-auto">
+      <div className="flex flex-1 flex-col border-r border-border overflow-hidden">
+        <nav className="flex-1 space-y-1 p-3 overflow-y-auto">
         <div className="px-2.5 pb-1.5 pt-1 text-[11px] font-medium uppercase tracking-wider text-text-subtle">
           Workspace
         </div>
@@ -227,15 +205,14 @@ export function AdminShell({
           </button>
         </div>
       </div>
+      </div>
     </div>
   );
-
-  const meta = TAB_TITLES[activeTab];
 
   return (
     <div className="flex min-h-screen bg-bg text-text">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-60 shrink-0 border-r border-border bg-surface sticky top-0 h-screen">
+      <aside className="hidden lg:block w-60 shrink-0 bg-surface sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -246,7 +223,7 @@ export function AdminShell({
             onClick={() => setMobileOpen(false)}
             className="fixed inset-0 bg-black/40 backdrop-blur-xs"
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-surface border-r border-border shadow-2xl">
+          <aside className="relative z-10 w-64 max-w-[80vw] bg-surface shadow-2xl">
             {sidebarContent}
           </aside>
         </div>
@@ -254,8 +231,8 @@ export function AdminShell({
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-4 border-b border-border bg-surface/85 px-4 sm:px-6 backdrop-blur-md">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-4 border-b border-border bg-surface px-4 sm:px-6">
+          <div className="flex items-center">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -264,14 +241,6 @@ export function AdminShell({
             >
               <MenuIcon className="h-4 w-4" />
             </button>
-            <div className="min-w-0">
-              <h1 className="text-base font-semibold tracking-tight text-text truncate">
-                {meta.title}
-              </h1>
-              <p className="hidden sm:block text-xs text-text-subtle truncate">
-                {meta.subtitle}
-              </p>
-            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
