@@ -225,7 +225,7 @@ export function ProductFormModal({
                           Set cover
                         </button>
                       )}
-                      <label className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-text hover:bg-surface-hover cursor-pointer">
+                      <label className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-text hover:bg-accent hover:text-accent-fg hover:border-accent transition-colors cursor-pointer">
                         <UploadIcon className="h-3 w-3" />
                         {isUploading ? "..." : "Upload"}
                         <input
