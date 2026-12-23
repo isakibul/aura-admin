@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { signOut } from "next-auth/react";
 import React, { useState } from "react";
 import {
+  AuraLogo,
   ExternalLinkIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -104,13 +104,7 @@ export function AdminShell({
     <div className="flex h-full flex-col">
       <div className="flex h-15 items-center justify-between border-b border-border px-4">
         <div className="flex items-center gap-2.5">
-          <Image
-            src="/logo.jpg"
-            alt="Aura Admin"
-            width={30}
-            height={30}
-            className="h-7.5 w-7.5 rounded-lg object-cover ring-1 ring-border"
-          />
+          <AuraLogo className="h-7.5 w-7.5" />
           <div className="leading-tight">
             <div className="text-sm font-semibold tracking-tight text-text">
               Aura Shop
@@ -142,7 +136,7 @@ export function AdminShell({
               onClick={() => handleSelect(item.id)}
               className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer ${
                 active
-                  ? "bg-accent-soft text-accent-text"
+                  ? "bg-accent-soft text-accent-text ring-1 ring-brand/20"
                   : "text-text-muted hover:bg-surface-hover hover:text-text"
               }`}
             >

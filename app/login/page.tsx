@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { AuraLogo } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { btnPrimaryCls, inputCls } from "@/components/ui";
 import { useToast } from "@/context/toast-context";
@@ -69,13 +69,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <Image
-            src="/logo.jpg"
-            alt="Aura Shop"
-            width={44}
-            height={44}
-            className="h-11 w-11 rounded-xl object-cover ring-1 ring-border shadow-xs mb-4"
-          />
+          <AuraLogo className="h-11 w-11 rounded-xl mb-4" />
           <h1 className="text-2xl font-semibold tracking-tight text-text">
             Aura{" "}
             <span className="font-editorial font-normal text-accent-text text-[1.12em]">

@@ -134,7 +134,7 @@ export function UsersTab({
                             onUpdateUser(u.id, { role: e.target.value as Role })
                           }
                           aria-label="User role"
-                          className="rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs text-text disabled:opacity-50 focus:border-brass focus:outline-none cursor-pointer"
+                          className="rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs text-text disabled:opacity-50 focus:border-brand focus:outline-none cursor-pointer"
                         >
                           <option value="USER">USER</option>
                           <option value="ADMIN">ADMIN</option>
@@ -152,7 +152,7 @@ export function UsersTab({
                               })
                             }
                             aria-label="User status"
-                            className="rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs text-text disabled:opacity-50 focus:border-brass focus:outline-none cursor-pointer"
+                            className="rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs text-text disabled:opacity-50 focus:border-brand focus:outline-none cursor-pointer"
                           >
                             <option value="PENDING">PENDING</option>
                             <option value="ACTIVE">ACTIVE</option>

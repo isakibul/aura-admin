@@ -190,7 +190,7 @@ export function OrdersTab({
                                 )
                               }
                               aria-label="Update order status"
-                              className="rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs text-text focus:border-brass focus:outline-none cursor-pointer"
+                              className="rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs text-text focus:border-brand focus:outline-none cursor-pointer"
                             >
                               {ORDER_STATUSES.map((s) => (
                                 <option key={s} value={s}>

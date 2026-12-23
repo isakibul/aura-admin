@@ -202,7 +202,7 @@ export function ProductsTab({
                                 }))
                               }
                               placeholder="10"
-                              className="w-16 rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs font-mono text-text focus:border-brass focus:outline-none"
+                              className="w-16 rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs font-mono text-text focus:border-brand focus:outline-none"
                             />
                             <button
                               type="button"
