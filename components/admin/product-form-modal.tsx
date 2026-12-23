@@ -11,7 +11,7 @@ import {
 } from "@/components/ui";
 import type { Product, ProductStatus } from "@/lib/types";
 
-const IMAGE_SLOTS = ["Cover", "Angle 2", "Angle 3", "Angle 4"] as const;
+const IMAGE_SLOTS = ["Cover", "Angle 2", "Angle 3"] as const;
 
 type ProductFormModalProps = {
   open: boolean;
@@ -40,7 +40,7 @@ export function ProductFormModal({
   const [sku, setSku] = useState("");
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
-  const [images, setImages] = useState<string[]>(["", "", "", ""]);
+  const [images, setImages] = useState<string[]>(["", "", ""]);
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<ProductStatus>("PUBLISHED");
   const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
@@ -65,7 +65,7 @@ export function ProductFormModal({
       setSku("");
       setName("");
       setPrice("");
-      setImages(["", "", "", ""]);
+      setImages(["", "", ""]);
       setDescription("");
       setStatus("PUBLISHED");
     }
@@ -196,13 +196,13 @@ export function ProductFormModal({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <label className="block text-xs font-medium text-text-muted">
-              Product images (4 angles)
+              Product images (3 angles)
             </label>
             <span className="font-mono text-[11px] text-text-subtle">
-              {images.filter((u) => u.trim()).length}/4 added
+              {images.filter((u) => u.trim()).length}/3 added
             </span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             {IMAGE_SLOTS.map((label, idx) => {
               const url = images[idx];
               const isUploading = uploadingSlot === idx;

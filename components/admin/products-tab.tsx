@@ -151,7 +151,7 @@ export function ProductsTab({
                               {product.sku}
                               {(product.images?.length ?? 0) > 0 && (
                                 <span className="ml-2 text-text-muted">
-                                  · {product.images!.length}/4 imgs
+                                  · {product.images!.length}/3 imgs
                                 </span>
                               )}
                             </div>
