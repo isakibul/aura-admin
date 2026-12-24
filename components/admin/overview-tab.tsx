@@ -8,7 +8,7 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { Badge, statusTone } from "@/components/ui";
-import type { Order, Product } from "@/lib/types";
+import type { Order, OrderAnalytics, Product } from "@/lib/types";
 
 type OverviewTabProps = {
   metrics: {
@@ -19,6 +19,7 @@ type OverviewTabProps = {
     totalProducts: number;
     totalUsers: number;
   };
+  analytics: OrderAnalytics | null;
   orders: Order[];
   products: Product[];
   stockMap: Record<string, number>;
@@ -74,6 +75,7 @@ function StatCard({
 
 export function OverviewTab({
   metrics,
+  analytics,
   orders,
   products,
   stockMap,
@@ -88,13 +90,21 @@ export function OverviewTab({
     })
     .slice(0, 6);
 
+  const series = analytics?.revenueSeries || [];
+  const maxDayRev = Math.max(...series.map((d) => d.revenue), 1);
+  const topProducts = analytics?.topProducts || [];
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Revenue"
-          value={`$${metrics.revenue.toFixed(2)}`}
-          hint="Excluding cancelled orders"
+          value={`$${(analytics?.totalRevenue ?? metrics.revenue).toFixed(2)}`}
+          hint={
+            analytics
+              ? `AOV $${analytics.averageOrderValue.toFixed(2)}`
+              : "Excluding cancelled orders"
+          }
           icon={<DollarIcon className="h-4 w-4" />}
           delay={0}
         />
@@ -125,6 +135,87 @@ export function OverviewTab({
           delay={150}
         />
       </div>
+
+      {/* Sales Analytics Chart & Top Products */}
+      {series.length > 0 && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <section className="glass-card lg:col-span-8 rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-text">
+                  Revenue (Last 14 Days)
+                </h3>
+                <p className="text-xs text-text-muted">
+                  Daily non-cancelled order revenue
+                </p>
+              </div>
+              <span className="font-mono text-xs text-accent-text">
+                Peak: ${maxDayRev.toFixed(0)}
+              </span>
+            </div>
+            <div className="flex items-end gap-1.5 h-44 pt-4">
+              {series.map((point) => {
+                const heightPct =
+                  point.revenue > 0
+                    ? Math.max((point.revenue / maxDayRev) * 100, 8)
+                    : 3;
+                return (
+                  <div
+                    key={point.date}
+                    className="group relative flex-1 flex flex-col items-center justify-end h-full"
+                    title={`${point.date}: $${point.revenue.toFixed(2)} (${point.orders} orders)`}
+                  >
+                    <div
+                      className={`w-full rounded-t-md transition-all ${
+                        point.revenue > 0
+                          ? "bg-accent/85 group-hover:bg-accent"
+                          : "bg-surface-muted"
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                    <span className="mt-1.5 font-mono text-[9px] text-text-subtle">
+                      {point.date.slice(8)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="glass-card lg:col-span-4 rounded-2xl p-5 space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-text">Top Sellers</h3>
+              <p className="text-xs text-text-muted">By gross revenue</p>
+            </div>
+            {topProducts.length === 0 ? (
+              <p className="text-xs text-text-subtle py-6 text-center">
+                No completed sales yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {topProducts.map((tp, idx) => (
+                  <div
+                    key={tp.productId}
+                    className="flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-medium text-text truncate">
+                        {idx + 1}. {tp.productName}
+                      </div>
+                      <div className="font-mono text-[11px] text-text-subtle">
+                        {tp.sku} · {tp.unitsSold} sold
+                      </div>
+                    </div>
+                    <span className="font-mono font-semibold text-accent-text tabular-nums shrink-0">
+                      ${tp.revenue.toFixed(0)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         <section className="glass-card lg:col-span-7 rounded-2xl overflow-hidden animate-fade-up" style={{ animationDelay: "180ms" }}>

@@ -9,19 +9,24 @@ import {
   inputCls,
   selectCls,
 } from "@/components/ui";
-import type { Product, ProductStatus } from "@/lib/types";
+import type { Category, Product, ProductStatus } from "@/lib/types";
 
 const IMAGE_SLOTS = ["Cover", "Angle 2", "Angle 3"] as const;
 
 type ProductFormModalProps = {
   open: boolean;
   product: Product | null;
+  categories: Category[];
   onClose: () => void;
   onUploadImage: (file: File) => Promise<string | null>;
   onSubmit: (payload: {
     sku?: string;
+    slug?: string | null;
     name: string;
+    brand?: string | null;
+    categoryId?: string | null;
     price: number;
+    compareAtPrice?: number | null;
     imageUrl?: string | null;
     images?: string[];
     description?: string;
@@ -32,14 +37,19 @@ type ProductFormModalProps = {
 export function ProductFormModal({
   open,
   product,
+  categories,
   onClose,
   onUploadImage,
   onSubmit,
 }: ProductFormModalProps) {
   const isEdit = Boolean(product);
   const [sku, setSku] = useState("");
+  const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
+  const [brand, setBrand] = useState("");
+  const [categoryId, setCategoryId] = useState("");
   const [price, setPrice] = useState("");
+  const [compareAtPrice, setCompareAtPrice] = useState("");
   const [images, setImages] = useState<string[]>(["", "", ""]);
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<ProductStatus>("PUBLISHED");
@@ -50,8 +60,14 @@ export function ProductFormModal({
     if (!open) return;
     if (product) {
       setSku(product.sku);
+      setSlug(product.slug || "");
       setName(product.name);
+      setBrand(product.brand || "");
+      setCategoryId(product.categoryId || "");
       setPrice(String(product.price));
+      setCompareAtPrice(
+        product.compareAtPrice ? String(product.compareAtPrice) : "",
+      );
       const existing =
         product.images && product.images.length > 0
           ? product.images
@@ -63,8 +79,12 @@ export function ProductFormModal({
       setStatus(product.status);
     } else {
       setSku("");
+      setSlug("");
       setName("");
+      setBrand("Aura Studio");
+      setCategoryId("");
       setPrice("");
+      setCompareAtPrice("");
       setImages(["", "", ""]);
       setDescription("");
       setStatus("PUBLISHED");
@@ -103,8 +123,16 @@ export function ProductFormModal({
     try {
       const ok = await onSubmit({
         ...(isEdit ? {} : { sku }),
+        slug: slug.trim() || (isEdit ? null : undefined),
         name,
+        brand: brand.trim() || (isEdit ? null : undefined),
+        categoryId: categoryId || (isEdit ? null : undefined),
         price: Number(price),
+        compareAtPrice: compareAtPrice
+          ? Number(compareAtPrice)
+          : isEdit
+            ? null
+            : undefined,
         imageUrl: cleanedImages[0] ?? (isEdit ? null : undefined),
         images: cleanedImages,
         description: description || (isEdit ? "" : undefined),
@@ -161,7 +189,7 @@ export function ProductFormModal({
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1">
             <label className="block text-xs font-medium text-text-muted">
               Price (USD)
@@ -179,6 +207,20 @@ export function ProductFormModal({
           </div>
           <div className="space-y-1">
             <label className="block text-xs font-medium text-text-muted">
+              Compare-at price
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={compareAtPrice}
+              onChange={(e) => setCompareAtPrice(e.target.value)}
+              placeholder="Optional"
+              className={`${inputCls} font-mono`}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-text-muted">
               Status
             </label>
             <select
@@ -190,6 +232,50 @@ export function ProductFormModal({
               <option value="DRAFT">Draft</option>
               <option value="UNLISTED">Unlisted</option>
             </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-text-muted">
+              Category
+            </label>
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              className={`${selectCls} w-full`}
+            >
+              <option value="">Uncategorized</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-text-muted">
+              Brand
+            </label>
+            <input
+              type="text"
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+              placeholder="Aura Studio"
+              className={inputCls}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-text-muted">
+              URL Slug
+            </label>
+            <input
+              type="text"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="auto-from-name"
+              className={`${inputCls} font-mono text-xs`}
+            />
           </div>
         </div>
 

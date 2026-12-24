@@ -5,19 +5,30 @@ import React, { useState } from "react";
 import {
   AuraLogo,
   ExternalLinkIcon,
+  FolderIcon,
   LayoutDashboardIcon,
   LogOutIcon,
   MailIcon,
   MenuIcon,
   PackageIcon,
   RefreshIcon,
+  ShieldIcon,
   ShoppingBagIcon,
+  TagIcon,
   UsersIcon,
   XIcon,
 } from "./icons";
 import { ThemeToggle } from "./theme-toggle";
 
-export type AdminTab = "overview" | "products" | "orders" | "users" | "emails";
+export type AdminTab =
+  | "overview"
+  | "products"
+  | "categories"
+  | "orders"
+  | "coupons"
+  | "users"
+  | "emails"
+  | "audit";
 
 const STORE_URL = process.env.NEXT_PUBLIC_STORE_URL;
 
@@ -34,9 +45,12 @@ type AdminShellProps = {
   user: { name?: string | null; email?: string | null };
   counts: {
     products: number;
+    categories: number;
     pendingOrders: number;
+    coupons: number;
     users: number;
     emails: number;
+    audit: number;
   };
   onRefresh: () => void;
   refreshing?: boolean;
@@ -69,10 +83,22 @@ export function AdminShell({
       badge: counts.products,
     },
     {
+      id: "categories",
+      label: "Categories",
+      icon: <FolderIcon className="h-4 w-4" />,
+      badge: counts.categories,
+    },
+    {
       id: "orders",
       label: "Orders",
       icon: <ShoppingBagIcon className="h-4 w-4" />,
       badge: counts.pendingOrders > 0 ? counts.pendingOrders : undefined,
+    },
+    {
+      id: "coupons",
+      label: "Coupons",
+      icon: <TagIcon className="h-4 w-4" />,
+      badge: counts.coupons,
     },
     {
       id: "users",
@@ -85,6 +111,12 @@ export function AdminShell({
       label: "Emails",
       icon: <MailIcon className="h-4 w-4" />,
       badge: counts.emails,
+    },
+    {
+      id: "audit",
+      label: "Audit Log",
+      icon: <ShieldIcon className="h-4 w-4" />,
+      badge: counts.audit > 0 ? counts.audit : undefined,
     },
   ];
 

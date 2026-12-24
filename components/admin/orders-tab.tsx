@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import {
   ChevronDownIcon,
+  DownloadIcon,
   SearchIcon,
   ShoppingBagIcon,
   UserIcon,
@@ -11,6 +12,7 @@ import {
   Badge,
   EmptyState,
   Pagination,
+  btnSecondaryCls,
   inputCls,
   selectCls,
   statusTone,
@@ -30,7 +32,12 @@ type OrdersTabProps = {
   meta: PaginationMeta | null;
   page: number;
   onPageChange: (next: number) => void;
-  onUpdateStatus: (orderId: string, status: OrderStatus) => void;
+  onUpdateStatus: (
+    orderId: string,
+    status: OrderStatus,
+    tracking?: { carrier?: string; trackingNumber?: string },
+  ) => void;
+  onExportCsv: () => void;
   onViewCustomer: (authUserId: string) => void;
 };
 
@@ -40,11 +47,15 @@ export function OrdersTab({
   page,
   onPageChange,
   onUpdateStatus,
+  onExportCsv,
   onViewCustomer,
 }: OrdersTabProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>("ALL");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [trackingDraft, setTrackingDraft] = useState<
+    Record<string, { carrier: string; trackingNumber: string }>
+  >({});
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -72,20 +83,30 @@ export function OrdersTab({
             className={`${inputCls} pl-7`}
           />
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as "ALL" | OrderStatus)
-          }
-          className={selectCls}
-        >
-          <option value="ALL">All statuses</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2.5">
+          <select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as "ALL" | OrderStatus)
+            }
+            className={selectCls}
+          >
+            <option value="ALL">All statuses</option>
+            {ORDER_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={onExportCsv}
+            className={btnSecondaryCls}
+          >
+            <DownloadIcon className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -250,6 +271,88 @@ export function OrdersTab({
                                     {order.shippingAddress ||
                                       "No address provided"}
                                   </div>
+                                  {order.couponCode && (
+                                    <div className="pt-1 text-accent-text font-mono">
+                                      Coupon: {order.couponCode} (−$
+                                      {Number(order.discount || 0).toFixed(2)})
+                                    </div>
+                                  )}
+                                  {order.cancelReason && (
+                                    <div className="pt-1 text-rose-500">
+                                      Cancel reason: {order.cancelReason}
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="font-semibold text-text pt-2">
+                                  Shipment Tracking
+                                </div>
+                                <div className="rounded-lg border border-border bg-surface p-3 space-y-2">
+                                  <input
+                                    type="text"
+                                    value={
+                                      trackingDraft[order.id]?.carrier ??
+                                      order.carrier ??
+                                      ""
+                                    }
+                                    onChange={(e) =>
+                                      setTrackingDraft((prev) => ({
+                                        ...prev,
+                                        [order.id]: {
+                                          carrier: e.target.value,
+                                          trackingNumber:
+                                            prev[order.id]?.trackingNumber ??
+                                            order.trackingNumber ??
+                                            "",
+                                        },
+                                      }))
+                                    }
+                                    placeholder="Carrier (e.g. Pathao, Steadfast)"
+                                    className={`${inputCls} text-xs py-1`}
+                                  />
+                                  <input
+                                    type="text"
+                                    value={
+                                      trackingDraft[order.id]?.trackingNumber ??
+                                      order.trackingNumber ??
+                                      ""
+                                    }
+                                    onChange={(e) =>
+                                      setTrackingDraft((prev) => ({
+                                        ...prev,
+                                        [order.id]: {
+                                          carrier:
+                                            prev[order.id]?.carrier ??
+                                            order.carrier ??
+                                            "",
+                                          trackingNumber: e.target.value,
+                                        },
+                                      }))
+                                    }
+                                    placeholder="Tracking number"
+                                    className={`${inputCls} font-mono text-xs py-1`}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const draft = trackingDraft[order.id] ?? {
+                                        carrier: order.carrier ?? "",
+                                        trackingNumber:
+                                          order.trackingNumber ?? "",
+                                      };
+                                      onUpdateStatus(
+                                        order.id,
+                                        order.status === "PENDING" ||
+                                          order.status === "CONFIRMED"
+                                          ? "SHIPPED"
+                                          : order.status,
+                                        draft,
+                                      );
+                                    }}
+                                    className={`${btnSecondaryCls} w-full text-xs py-1`}
+                                  >
+                                    Save tracking &amp; notify
+                                  </button>
                                 </div>
                               </div>
                             </div>

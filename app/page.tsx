@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSession } from "next-auth/react";
+import { getSession, useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, type AdminTab } from "@/components/admin-shell";
+import { AuditTab } from "@/components/admin/audit-tab";
+import { CategoriesTab } from "@/components/admin/categories-tab";
+import { CouponsTab } from "@/components/admin/coupons-tab";
 import { EmailsTab } from "@/components/admin/emails-tab";
 import { OrdersTab } from "@/components/admin/orders-tab";
 import { OverviewTab } from "@/components/admin/overview-tab";
@@ -19,8 +22,13 @@ import { ApiError, apiRequest } from "@/lib/api";
 import type {
   AccountStatus,
   AdminUserRecord,
+  AuditLogRecord,
+  Category,
+  CouponRecord,
+  CouponType,
   EmailRecord,
   Order,
+  OrderAnalytics,
   OrderStatus,
   PaginationMeta,
   Product,
@@ -57,6 +65,10 @@ export default function AdminPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [coupons, setCoupons] = useState<CouponRecord[]>([]);
+  const [analytics, setAnalytics] = useState<OrderAnalytics | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [stockMap, setStockMap] = useState<Record<string, number>>({});
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderMeta, setOrderMeta] = useState<PaginationMeta | null>(null);
@@ -80,7 +92,16 @@ export default function AdminPage() {
     async (silent = false) => {
       if (!silent) setRefreshing(true);
       try {
-        const [prodRes, ordRes, emailRes, usersRes] = await Promise.all([
+        const [
+          prodRes,
+          ordRes,
+          emailRes,
+          usersRes,
+          catRes,
+          couponRes,
+          analyticsRes,
+          auditRes,
+        ] = await Promise.all([
           apiRequest<{ data: Product[] }>("/products?limit=50"),
           apiRequest<{ data: Order[]; meta?: PaginationMeta }>(
             `/orders?page=${orderPage}&limit=15`,
@@ -93,10 +114,26 @@ export default function AdminPage() {
             `/auth/users?page=${userPage}&limit=20`,
             { auth: true },
           ),
+          apiRequest<{ data: Category[] }>("/categories").catch(() => ({
+            data: [] as Category[],
+          })),
+          apiRequest<{ data: CouponRecord[] }>("/coupons", {
+            auth: true,
+          }).catch(() => ({ data: [] as CouponRecord[] })),
+          apiRequest<OrderAnalytics>("/orders/analytics?days=14", {
+            auth: true,
+          }).catch(() => null),
+          apiRequest<{ data: AuditLogRecord[] }>("/audit-logs?limit=60", {
+            auth: true,
+          }).catch(() => ({ data: [] as AuditLogRecord[] })),
         ]);
 
         const loadedProducts = prodRes.data || [];
         setProducts(loadedProducts);
+        setCategories(catRes.data || []);
+        setCoupons(couponRes.data || []);
+        setAnalytics(analyticsRes);
+        setAuditLogs(auditRes.data || []);
         setOrders(ordRes.data || []);
         setOrderMeta(ordRes.meta || null);
         setEmails(Array.isArray(emailRes) ? emailRes : emailRes.data || []);
@@ -202,8 +239,12 @@ export default function AdminPage() {
 
   const handleSaveProduct = async (payload: {
     sku?: string;
+    slug?: string | null;
     name: string;
+    brand?: string | null;
+    categoryId?: string | null;
     price: number;
+    compareAtPrice?: number | null;
     imageUrl?: string | null;
     images?: string[];
     description?: string;
@@ -321,18 +362,158 @@ export default function AdminPage() {
     }
   };
 
-  const handleOrderStatus = async (id: string, nextStatus: OrderStatus) => {
+  const handleOrderStatus = async (
+    id: string,
+    nextStatus: OrderStatus,
+    tracking?: { carrier?: string; trackingNumber?: string },
+  ) => {
     try {
       await apiRequest(`/orders/${id}/status`, {
         method: "PATCH",
-        body: { status: nextStatus },
+        body: {
+          status: nextStatus,
+          ...(tracking?.carrier !== undefined
+            ? { carrier: tracking.carrier || null }
+            : {}),
+          ...(tracking?.trackingNumber !== undefined
+            ? { trackingNumber: tracking.trackingNumber || null }
+            : {}),
+        },
         auth: true,
       });
-      showToast(`Order marked ${nextStatus}`, "success");
+      showToast(
+        tracking ? "Tracking saved & status updated" : `Order marked ${nextStatus}`,
+        "success",
+      );
       await loadAll(true);
     } catch (error) {
       showToast(
         error instanceof ApiError ? error.message : "Failed to update order",
+        "error",
+      );
+    }
+  };
+
+  const handleExportOrdersCsv = async () => {
+    try {
+      const apiBase =
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:8081/api";
+      const s = await getSession();
+      const res = await fetch(`${apiBase}/orders/export`, {
+        headers: s?.accessToken
+          ? { Authorization: `Bearer ${s.accessToken}` }
+          : {},
+      });
+      if (!res.ok) throw new Error("Failed to export orders");
+      const csv = await res.text();
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `aura-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Orders CSV exported", "success");
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Export failed",
+        "error",
+      );
+    }
+  };
+
+  const handleCreateCategory = async (payload: {
+    name: string;
+    description?: string;
+  }) => {
+    try {
+      await apiRequest("/categories", {
+        method: "POST",
+        body: payload,
+        auth: true,
+      });
+      showToast("Category created", "success");
+      await loadAll(true);
+      return true;
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to create category",
+        "error",
+      );
+      return false;
+    }
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    try {
+      await apiRequest(`/categories/${id}`, { method: "DELETE", auth: true });
+      showToast("Category deleted", "info");
+      await loadAll(true);
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to delete category",
+        "error",
+      );
+    }
+  };
+
+  const handleCreateCoupon = async (payload: {
+    code: string;
+    description?: string;
+    discountType: CouponType;
+    discountValue: number;
+    minOrderAmount?: number;
+    maxDiscount?: number | null;
+    usageLimit?: number | null;
+  }) => {
+    try {
+      await apiRequest("/coupons", {
+        method: "POST",
+        body: payload,
+        auth: true,
+      });
+      showToast("Coupon created", "success");
+      await loadAll(true);
+      return true;
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to create coupon",
+        "error",
+      );
+      return false;
+    }
+  };
+
+  const handleToggleCoupon = async (coupon: CouponRecord) => {
+    try {
+      await apiRequest(`/coupons/${coupon.id}`, {
+        method: "PUT",
+        body: { active: !coupon.active },
+        auth: true,
+      });
+      showToast(
+        coupon.active ? `Paused ${coupon.code}` : `Activated ${coupon.code}`,
+        "success",
+      );
+      await loadAll(true);
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to update coupon",
+        "error",
+      );
+    }
+  };
+
+  const handleDeleteCoupon = async (id: string) => {
+    try {
+      await apiRequest(`/coupons/${id}`, { method: "DELETE", auth: true });
+      showToast("Coupon deleted", "info");
+      await loadAll(true);
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to delete coupon",
         "error",
       );
     }
@@ -433,9 +614,12 @@ export default function AdminPage() {
         user={user}
         counts={{
           products: products.length,
+          categories: categories.length,
           pendingOrders: metrics.pendingOrders,
+          coupons: coupons.length,
           users: metrics.totalUsers,
           emails: emails.length,
+          audit: auditLogs.length,
         }}
         onRefresh={() => void loadAll(false)}
         refreshing={refreshing}
@@ -455,6 +639,7 @@ export default function AdminPage() {
         {tab === "overview" && (
           <OverviewTab
             metrics={metrics}
+            analytics={analytics}
             orders={orders}
             products={products}
             stockMap={stockMap}
@@ -478,14 +663,30 @@ export default function AdminPage() {
             onInspectInventory={(id) => void handleInspectInventory(id)}
           />
         )}
+        {tab === "categories" && (
+          <CategoriesTab
+            categories={categories}
+            onCreate={handleCreateCategory}
+            onDelete={handleDeleteCategory}
+          />
+        )}
         {tab === "orders" && (
           <OrdersTab
             orders={orders}
             meta={orderMeta}
             page={orderPage}
             onPageChange={setOrderPage}
-            onUpdateStatus={(id, s) => void handleOrderStatus(id, s)}
+            onUpdateStatus={(id, s, t) => void handleOrderStatus(id, s, t)}
+            onExportCsv={() => void handleExportOrdersCsv()}
             onViewCustomer={(id) => void handleViewCustomer(id)}
+          />
+        )}
+        {tab === "coupons" && (
+          <CouponsTab
+            coupons={coupons}
+            onCreate={handleCreateCoupon}
+            onToggleActive={handleToggleCoupon}
+            onDelete={handleDeleteCoupon}
           />
         )}
         {tab === "users" && (
@@ -501,11 +702,13 @@ export default function AdminPage() {
         {tab === "emails" && (
           <EmailsTab emails={emails} onSendEmail={handleSendEmail} />
         )}
+        {tab === "audit" && <AuditTab logs={auditLogs} />}
       </AdminShell>
 
       <ProductFormModal
         open={productModalOpen}
         product={editingProduct}
+        categories={categories}
         onClose={() => setProductModalOpen(false)}
         onUploadImage={handleUploadImage}
         onSubmit={handleSaveProduct}
