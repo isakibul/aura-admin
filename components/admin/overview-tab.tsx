@@ -3,8 +3,11 @@
 import React from "react";
 import type { AdminTab } from "@/components/admin-shell";
 import {
+  FolderIcon,
   PackageIcon,
+  ShieldIcon,
   ShoppingBagIcon,
+  TagIcon,
   UsersIcon,
 } from "@/components/icons";
 import { Badge, statusTone } from "@/components/ui";
@@ -41,6 +44,7 @@ function StatCard({
   hint,
   icon,
   accent,
+  highlight = false,
   delay = 0,
 }: {
   label: string;
@@ -48,11 +52,14 @@ function StatCard({
   hint: string;
   icon: React.ReactNode;
   accent?: string;
+  highlight?: boolean;
   delay?: number;
 }) {
   return (
     <div
-      className="glass-card rounded-2xl p-5 animate-fade-up"
+      className={`rounded-2xl border bg-surface-solid p-5 shadow-2xs animate-fade-up ${
+        highlight ? "border-brand/35 ring-1 ring-brand/15" : "border-border"
+      }`}
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -94,6 +101,15 @@ export function OverviewTab({
   const maxDayRev = Math.max(...series.map((d) => d.revenue), 1);
   const topProducts = analytics?.topProducts || [];
 
+  const statusCounts = analytics?.statusBreakdown ?? {};
+  const pipeline: { key: string; label: string; dot: string }[] = [
+    { key: "PENDING", label: "Pending", dot: "bg-amber-500" },
+    { key: "CONFIRMED", label: "Confirmed", dot: "bg-sky-500" },
+    { key: "SHIPPED", label: "Shipped", dot: "bg-emerald-500" },
+    { key: "DELIVERED", label: "Delivered", dot: "bg-green-700" },
+    { key: "CANCELLED", label: "Cancelled", dot: "bg-rose-500" },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -106,6 +122,7 @@ export function OverviewTab({
               : "Excluding cancelled orders"
           }
           icon={<DollarIcon className="h-4 w-4" />}
+          highlight
           delay={0}
         />
         <StatCard
@@ -128,7 +145,7 @@ export function OverviewTab({
           delay={100}
         />
         <StatCard
-          label="Users"
+          label="Customers"
           value={String(metrics.totalUsers)}
           hint="Across storefront & admin"
           icon={<UsersIcon className="h-4 w-4" />}
@@ -136,10 +153,86 @@ export function OverviewTab({
         />
       </div>
 
+      {/* Order Fulfillment Pipeline + Quick Actions */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <section className="lg:col-span-8 rounded-2xl border border-border bg-surface-solid p-5 shadow-2xs space-y-3.5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">
+              Order Fulfillment Pipeline
+            </h3>
+            <button
+              type="button"
+              onClick={() => onNavigate("orders")}
+              className="text-xs font-medium text-accent-text hover:underline cursor-pointer"
+            >
+              Open orders →
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {pipeline.map((stage) => (
+              <button
+                key={stage.key}
+                type="button"
+                onClick={() => onNavigate("orders")}
+                className="rounded-xl border border-border bg-bg/50 px-3 py-2.5 text-left hover:border-accent hover:bg-accent-soft/40 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <span className={`h-1.5 w-1.5 rounded-full ${stage.dot}`} />
+                  {stage.label}
+                </div>
+                <div className="mt-1 font-mono text-lg font-semibold text-text tabular-nums">
+                  {statusCounts[stage.key] ?? 0}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="lg:col-span-4 rounded-2xl border border-border bg-surface-solid p-5 shadow-2xs space-y-3.5">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">
+            Quick Operations
+          </h3>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate("products")}
+              className="flex items-center gap-2 rounded-xl border border-border bg-bg/50 px-3 py-2.5 text-xs font-medium text-text hover:bg-accent hover:text-accent-fg hover:border-accent transition-colors cursor-pointer"
+            >
+              <PackageIcon className="h-3.5 w-3.5 shrink-0" />
+              Products
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("categories")}
+              className="flex items-center gap-2 rounded-xl border border-border bg-bg/50 px-3 py-2.5 text-xs font-medium text-text hover:bg-accent hover:text-accent-fg hover:border-accent transition-colors cursor-pointer"
+            >
+              <FolderIcon className="h-3.5 w-3.5 shrink-0" />
+              Categories
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("coupons")}
+              className="flex items-center gap-2 rounded-xl border border-border bg-bg/50 px-3 py-2.5 text-xs font-medium text-text hover:bg-accent hover:text-accent-fg hover:border-accent transition-colors cursor-pointer"
+            >
+              <TagIcon className="h-3.5 w-3.5 shrink-0" />
+              Coupons
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("audit")}
+              className="flex items-center gap-2 rounded-xl border border-border bg-bg/50 px-3 py-2.5 text-xs font-medium text-text hover:bg-accent hover:text-accent-fg hover:border-accent transition-colors cursor-pointer"
+            >
+              <ShieldIcon className="h-3.5 w-3.5 shrink-0" />
+              Audit Log
+            </button>
+          </div>
+        </section>
+      </div>
+
       {/* Sales Analytics Chart & Top Products */}
       {series.length > 0 && (
         <div className="grid gap-6 lg:grid-cols-12">
-          <section className="glass-card lg:col-span-8 rounded-2xl p-5 space-y-4">
+          <section className="rounded-2xl border border-border bg-surface-solid shadow-2xs lg:col-span-8 p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-text">
@@ -182,7 +275,7 @@ export function OverviewTab({
             </div>
           </section>
 
-          <section className="glass-card lg:col-span-4 rounded-2xl p-5 space-y-4">
+          <section className="rounded-2xl border border-border bg-surface-solid shadow-2xs lg:col-span-4 p-5 space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-text">Top Sellers</h3>
               <p className="text-xs text-text-muted">By gross revenue</p>
@@ -218,7 +311,7 @@ export function OverviewTab({
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <section className="glass-card lg:col-span-7 rounded-2xl overflow-hidden animate-fade-up" style={{ animationDelay: "180ms" }}>
+        <section className="rounded-2xl border border-border bg-surface-solid shadow-2xs lg:col-span-7 overflow-hidden animate-fade-up" style={{ animationDelay: "180ms" }}>
           <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <h2 className="text-sm font-semibold text-text">Recent Orders</h2>
             <button
@@ -261,7 +354,7 @@ export function OverviewTab({
           )}
         </section>
 
-        <section className="glass-card lg:col-span-5 rounded-2xl overflow-hidden animate-fade-up" style={{ animationDelay: "220ms" }}>
+        <section className="rounded-2xl border border-border bg-surface-solid shadow-2xs lg:col-span-5 overflow-hidden animate-fade-up" style={{ animationDelay: "220ms" }}>
           <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <h2 className="text-sm font-semibold text-text">Inventory Watch</h2>
             <button
