@@ -102,7 +102,7 @@ export default function AdminPage() {
           analyticsRes,
           auditRes,
         ] = await Promise.all([
-          apiRequest<{ data: Product[] }>("/products?limit=50"),
+          apiRequest<{ data: Product[] }>("/products?limit=50", { auth: true }),
           apiRequest<{ data: Order[]; meta?: PaginationMeta }>(
             `/orders?page=${orderPage}&limit=15`,
             { auth: true },
