@@ -17,8 +17,8 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PlusIcon } from "@/components/icons";
 import { AdminPageSkeleton } from "@/components/page-skeletons";
 import { Badge, Modal, btnPrimaryCls, statusTone } from "@/components/ui";
-import { useToast } from "@/context/toast-context";
 import { ApiError, apiRequest } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import type {
   AccountStatus,
   AdminUserRecord,
@@ -58,7 +58,6 @@ export default function AdminPage() {
   const { data: session, status: sessionStatus } = useSession();
   const authLoading = sessionStatus === "loading";
   const user = !session?.error ? (session?.user ?? null) : null;
-  const { showToast } = useToast();
 
   const [tab, setTab] = useState<AdminTab>("overview");
   const [initialLoading, setInitialLoading] = useState(true);

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Instrument_Serif, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { auth } from "@/auth";
 import { AppSessionProvider } from "@/components/app-session-provider";
-import { ThemeProvider } from "@/context/theme-context";
-import { ToastProvider } from "@/context/toast-context";
+import { StoreHydrator } from "@/components/store-hydrator";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -57,11 +56,10 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full bg-bg text-text">
-        <ThemeProvider>
-          <ToastProvider>
-            <AppSessionProvider session={session}>{children}</AppSessionProvider>
-          </ToastProvider>
-        </ThemeProvider>
+        <AppSessionProvider session={session}>
+          <StoreHydrator />
+          {children}
+        </AppSessionProvider>
       </body>
     </html>
   );
