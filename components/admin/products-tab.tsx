@@ -18,10 +18,13 @@ import {
   selectCls,
   statusTone,
 } from "@/components/ui";
-import type { Product, ProductStatus } from "@/lib/types";
+import type { Category, Product, ProductStatus } from "@/lib/types";
+
+type StockFilter = "ALL" | "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
 
 type ProductsTabProps = {
   products: Product[];
+  categories: Category[];
   stockMap: Record<string, number>;
   onOpenCreate: () => void;
   onEdit: (product: Product) => void;
@@ -33,6 +36,7 @@ type ProductsTabProps = {
 
 export function ProductsTab({
   products,
+  categories,
   stockMap,
   onOpenCreate,
   onEdit,
@@ -43,44 +47,81 @@ export function ProductsTab({
 }: ProductsTabProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | ProductStatus>("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [stockFilter, setStockFilter] = useState<StockFilter>("ALL");
   const [stockQty, setStockQty] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
       if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
+      if (categoryFilter !== "ALL" && p.categoryId !== categoryFilter) {
+        return false;
+      }
+      if (stockFilter !== "ALL") {
+        const qty = p.inventoryId ? (stockMap[p.inventoryId] ?? 0) : 0;
+        if (stockFilter === "IN_STOCK" && qty <= 0) return false;
+        if (stockFilter === "LOW_STOCK" && (qty <= 0 || qty > 5)) return false;
+        if (stockFilter === "OUT_OF_STOCK" && qty > 0) return false;
+      }
       if (!q) return true;
       return (
-        p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        (p.brand?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [products, search, statusFilter]);
+  }, [products, search, statusFilter, categoryFilter, stockFilter, stockMap]);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <SearchIcon className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 text-text-subtle" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or SKU..."
+            placeholder="Search by name, brand, or SKU..."
             className={`${inputCls} pl-7`}
           />
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as "ALL" | ProductStatus)
-          }
-          className={selectCls}
-        >
-          <option value="ALL">All statuses</option>
-          <option value="PUBLISHED">Published</option>
-          <option value="DRAFT">Draft</option>
-          <option value="UNLISTED">Unlisted</option>
-        </select>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className={selectCls}
+          >
+            <option value="ALL">All categories</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={stockFilter}
+            onChange={(e) => setStockFilter(e.target.value as StockFilter)}
+            className={selectCls}
+          >
+            <option value="ALL">All stock</option>
+            <option value="IN_STOCK">In stock</option>
+            <option value="LOW_STOCK">Low stock (≤ 5)</option>
+            <option value="OUT_OF_STOCK">Out of stock</option>
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as "ALL" | ProductStatus)
+            }
+            className={selectCls}
+          >
+            <option value="ALL">All statuses</option>
+            <option value="PUBLISHED">Published</option>
+            <option value="DRAFT">Draft</option>
+            <option value="UNLISTED">Unlisted</option>
+          </select>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -106,7 +147,7 @@ export function ProductsTab({
           }
         />
       ) : (
-        <div className="rounded-xl border border-border bg-surface shadow-2xs overflow-hidden">
+        <div className="rounded-2xl border border-border bg-surface-solid shadow-2xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
@@ -149,6 +190,11 @@ export function ProductsTab({
                             </div>
                             <div className="font-mono text-xs text-text-subtle">
                               {product.sku}
+                              {product.category?.name && (
+                                <span className="ml-2 font-sans text-accent-text">
+                                  · {product.category.name}
+                                </span>
+                              )}
                               {(product.images?.length ?? 0) > 0 && (
                                 <span className="ml-2 text-text-muted">
                                   · {product.images!.length}/3 imgs
@@ -166,7 +212,14 @@ export function ProductsTab({
                       </td>
 
                       <td className="px-4 py-3 text-right font-mono font-medium text-text tabular-nums">
-                        ${Number(product.price).toFixed(2)}
+                        <div>${Number(product.price).toFixed(2)}</div>
+                        {product.compareAtPrice &&
+                          Number(product.compareAtPrice) >
+                            Number(product.price) && (
+                            <div className="text-[11px] text-text-subtle line-through">
+                              ${Number(product.compareAtPrice).toFixed(2)}
+                            </div>
+                          )}
                       </td>
 
                       <td className="px-4 py-3">

@@ -649,6 +649,7 @@ export default function AdminPage() {
         {tab === "products" && (
           <ProductsTab
             products={products}
+            categories={categories}
             stockMap={stockMap}
             onOpenCreate={openCreateModal}
             onEdit={(p) => {

@@ -70,8 +70,43 @@ export function OrdersTab({
     });
   }, [orders, search, statusFilter]);
 
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { ALL: orders.length };
+    for (const s of ORDER_STATUSES) counts[s] = 0;
+    for (const o of orders) counts[o.status] = (counts[o.status] || 0) + 1;
+    return counts;
+  }, [orders]);
+
   return (
     <div className="space-y-4">
+      {/* Quick Status Triage Pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(["ALL", ...ORDER_STATUSES] as const).map((status) => {
+          const active = statusFilter === status;
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                active
+                  ? "bg-accent text-accent-fg shadow-xs"
+                  : "border border-border bg-surface-solid text-text-muted hover:bg-accent hover:text-accent-fg hover:border-accent"
+              }`}
+            >
+              <span>{status === "ALL" ? "All" : status}</span>
+              <span
+                className={`font-mono text-[10px] tabular-nums ${
+                  active ? "opacity-90" : "opacity-70"
+                }`}
+              >
+                {statusCounts[status] ?? 0}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <SearchIcon className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 text-text-subtle" />
@@ -120,7 +155,7 @@ export function OrdersTab({
           }
         />
       ) : (
-        <div className="rounded-xl border border-border bg-surface shadow-2xs overflow-hidden">
+        <div className="rounded-2xl border border-border bg-surface-solid shadow-2xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
