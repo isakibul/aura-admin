@@ -145,7 +145,7 @@ export function OverviewTab({
           delay={100}
         />
         <StatCard
-          label="Customers"
+          label="Users"
           value={String(metrics.totalUsers)}
           hint="Across storefront & admin"
           icon={<UsersIcon className="h-4 w-4" />}

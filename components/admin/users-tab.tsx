@@ -41,6 +41,16 @@ export function UsersTab({
   const [roleFilter, setRoleFilter] = useState<"ALL" | Role>("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | AccountStatus>("ALL");
 
+  const roleCounts = useMemo(() => {
+    let regularUsers = 0;
+    let admins = 0;
+    for (const u of users) {
+      if (u.role === "ADMIN") admins += 1;
+      else regularUsers += 1;
+    }
+    return { ALL: users.length, USER: regularUsers, ADMIN: admins };
+  }, [users]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
@@ -55,6 +65,40 @@ export function UsersTab({
 
   return (
     <div className="space-y-4">
+      {/* Separate Users & Admins Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: "ALL", label: "All Accounts" },
+            { id: "USER", label: "Users" },
+            { id: "ADMIN", label: "Admins" },
+          ] as const
+        ).map((tab) => {
+          const active = roleFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setRoleFilter(tab.id)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                active
+                  ? "bg-accent text-accent-fg shadow-xs"
+                  : "border border-border bg-surface-solid text-text-muted hover:bg-accent hover:text-accent-fg hover:border-accent"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`font-mono text-[10px] tabular-nums ${
+                  active ? "opacity-90" : "opacity-70"
+                }`}
+              >
+                {roleCounts[tab.id]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <SearchIcon className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 text-text-subtle" />
@@ -66,30 +110,19 @@ export function UsersTab({
             className={`${inputCls} pl-7`}
           />
         </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value as "ALL" | Role)}
-            className={selectCls}
-          >
-            <option value="ALL">All roles</option>
-            <option value="USER">User</option>
-            <option value="ADMIN">Admin</option>
-          </select>
-          <select
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as "ALL" | AccountStatus)
-            }
-            className={selectCls}
-          >
-            <option value="ALL">All statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="PENDING">Pending</option>
-            <option value="INACTIVE">Inactive</option>
-            <option value="SUSPENDED">Suspended</option>
-          </select>
-        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as "ALL" | AccountStatus)
+          }
+          className={selectCls}
+        >
+          <option value="ALL">All statuses</option>
+          <option value="ACTIVE">Active</option>
+          <option value="PENDING">Pending</option>
+          <option value="INACTIVE">Inactive</option>
+          <option value="SUSPENDED">Suspended</option>
+        </select>
       </div>
 
       {filtered.length === 0 ? (
@@ -99,7 +132,7 @@ export function UsersTab({
           description="Try adjusting your search or filter selections."
         />
       ) : (
-        <div className="rounded-xl border border-border bg-surface shadow-2xs overflow-hidden">
+        <div className="rounded-2xl border border-border bg-surface-solid shadow-2xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>

@@ -115,7 +115,7 @@ export function AdminShell({
       items: [
         {
           id: "users",
-          label: "Customers",
+          label: "Users",
           icon: <UsersIcon className="h-4 w-4" />,
           badge: counts.users,
         },
