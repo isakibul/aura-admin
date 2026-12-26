@@ -149,9 +149,9 @@ export function AdminShell({
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
-      <div className="flex h-15 items-center justify-between border-b border-border px-4">
-        <div className="flex flex-col justify-center gap-0.5">
-          <VelocityLogo className="h-6" />
+      <div className="flex min-h-16 items-center justify-between border-b border-border px-4 py-2.5">
+        <div className="flex flex-col justify-center gap-1">
+          <VelocityLogo className="h-8" />
           <span className="text-[10px] font-medium uppercase tracking-wider text-text-subtle">
             Admin Console
           </span>

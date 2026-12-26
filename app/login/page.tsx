@@ -70,7 +70,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <VelocityLogo className="h-9 mb-3" />
+          <VelocityLogo className="h-11 mb-3" />
           <span className="text-xs font-semibold uppercase tracking-widest text-accent-text">
             Admin Console
           </span>
