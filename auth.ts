@@ -17,6 +17,10 @@ class AdminForbiddenError extends CredentialsSignin {
   code = "Admin access required";
 }
 
+class AuthServiceUnavailableError extends CredentialsSignin {
+  code = "Unable to reach authentication server. Please try again.";
+}
+
 async function performRefreshToken(token: JWT): Promise<JWT> {
   try {
     const res = await fetch(`${API_URL}/auth/refresh-token`, {
@@ -118,11 +122,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const loginRes = await fetch(`${API_URL}/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
+        let loginRes: Response;
+        try {
+          loginRes = await fetch(`${API_URL}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+        } catch {
+          throw new AuthServiceUnavailableError();
+        }
 
         if (!loginRes.ok) {
           const err = (await loginRes.json().catch(() => ({}))) as {
@@ -131,7 +140,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           };
           const msg =
             err.details?.message || err.message || "Invalid credentials";
-          if (loginRes.status >= 500) {
+          if (loginRes.status >= 500 || loginRes.status === 429) {
             class AuthServerError extends CredentialsSignin {
               code = msg;
             }
@@ -145,11 +154,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           refreshToken: string;
         };
 
-        const verifyRes = await fetch(`${API_URL}/auth/verify-token`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ accessToken: tokens.accessToken }),
-        });
+        let verifyRes: Response;
+        try {
+          verifyRes = await fetch(`${API_URL}/auth/verify-token`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accessToken: tokens.accessToken }),
+          });
+        } catch {
+          throw new AuthServiceUnavailableError();
+        }
 
         if (!verifyRes.ok) {
           return null;
