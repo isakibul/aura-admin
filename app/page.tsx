@@ -80,6 +80,9 @@ export default function AdminPage() {
   // Modals
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [defaultProductCategoryId, setDefaultProductCategoryId] = useState<
+    string | null
+  >(null);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [inventoryModal, setInventoryModal] = useState<InventoryDetails | null>(
@@ -425,34 +428,94 @@ export default function AdminPage() {
 
   const handleCreateCategory = async (payload: {
     name: string;
-    description?: string;
+    slug?: string;
+    description?: string | null;
   }) => {
     try {
-      await apiRequest("/categories", {
+      const created = await apiRequest<Category>("/categories", {
         method: "POST",
         body: payload,
         auth: true,
       });
       showToast("Category created", "success");
       await loadAll(true);
-      return true;
+      return created;
     } catch (error) {
       showToast(
         error instanceof ApiError ? error.message : "Failed to create category",
+        "error",
+      );
+      return null;
+    }
+  };
+
+  const handleUpdateCategory = async (
+    id: string,
+    payload: {
+      name: string;
+      slug?: string;
+      description?: string | null;
+    },
+  ) => {
+    try {
+      await apiRequest(`/categories/${id}`, {
+        method: "PUT",
+        body: payload,
+        auth: true,
+      });
+      showToast("Category updated", "success");
+      await loadAll(true);
+      return true;
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to update category",
         "error",
       );
       return false;
     }
   };
 
-  const handleDeleteCategory = async (id: string) => {
+  const handleDeleteCategory = async (id: string, reassignToId?: string) => {
     try {
-      await apiRequest(`/categories/${id}`, { method: "DELETE", auth: true });
-      showToast("Category deleted", "info");
+      const query = reassignToId
+        ? `?reassignTo=${encodeURIComponent(reassignToId)}`
+        : "";
+      const res = await apiRequest<{ message?: string }>(
+        `/categories/${id}${query}`,
+        { method: "DELETE", auth: true },
+      );
+      showToast(res.message || "Category deleted", "info");
       await loadAll(true);
+      return true;
     } catch (error) {
       showToast(
         error instanceof ApiError ? error.message : "Failed to delete category",
+        "error",
+      );
+      return false;
+    }
+  };
+
+  const handleChangeProductCategory = async (
+    productId: string,
+    categoryId: string | null,
+  ) => {
+    try {
+      await apiRequest(`/products/${productId}`, {
+        method: "PUT",
+        body: { categoryId },
+        auth: true,
+      });
+      showToast(
+        categoryId ? "Product category updated" : "Product moved to Uncategorized",
+        "success",
+      );
+      await loadAll(true);
+    } catch (error) {
+      showToast(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to change product category",
         "error",
       );
     }
@@ -600,8 +663,9 @@ export default function AdminPage() {
     );
   }
 
-  const openCreateModal = () => {
+  const openCreateModal = (categoryId?: string | null) => {
     setEditingProduct(null);
+    setDefaultProductCategoryId(categoryId ?? null);
     setProductModalOpen(true);
   };
 
@@ -626,7 +690,7 @@ export default function AdminPage() {
           tab === "products" || tab === "overview" ? (
             <button
               type="button"
-              onClick={openCreateModal}
+              onClick={() => openCreateModal()}
               className={btnPrimaryCls}
             >
               <PlusIcon className="h-4 w-4" />
@@ -650,12 +714,14 @@ export default function AdminPage() {
             products={products}
             categories={categories}
             stockMap={stockMap}
-            onOpenCreate={openCreateModal}
+            onOpenCreate={() => openCreateModal()}
             onEdit={(p) => {
               setEditingProduct(p);
+              setDefaultProductCategoryId(null);
               setProductModalOpen(true);
             }}
             onDelete={setDeletingProduct}
+            onChangeCategory={handleChangeProductCategory}
             onInitInventory={(p) => void handleInitInventory(p)}
             onAdjustStock={(id, action, qty) =>
               void handleAdjustStock(id, action, qty)
@@ -666,8 +732,17 @@ export default function AdminPage() {
         {tab === "categories" && (
           <CategoriesTab
             categories={categories}
+            products={products}
             onCreate={handleCreateCategory}
+            onUpdate={handleUpdateCategory}
             onDelete={handleDeleteCategory}
+            onAddProductInCategory={(catId) => openCreateModal(catId)}
+            onEditProduct={(p) => {
+              setEditingProduct(p);
+              setDefaultProductCategoryId(null);
+              setProductModalOpen(true);
+            }}
+            onChangeProductCategory={handleChangeProductCategory}
           />
         )}
         {tab === "orders" && (
@@ -708,8 +783,12 @@ export default function AdminPage() {
       <ProductFormModal
         open={productModalOpen}
         product={editingProduct}
+        defaultCategoryId={defaultProductCategoryId}
         categories={categories}
-        onClose={() => setProductModalOpen(false)}
+        onClose={() => {
+          setProductModalOpen(false);
+          setDefaultProductCategoryId(null);
+        }}
         onUploadImage={handleUploadImage}
         onSubmit={handleSaveProduct}
       />

@@ -29,6 +29,10 @@ type ProductsTabProps = {
   onOpenCreate: () => void;
   onEdit: (product: Product) => void;
   onDelete: (product: Product) => void;
+  onChangeCategory: (
+    productId: string,
+    categoryId: string | null,
+  ) => Promise<void>;
   onInitInventory: (product: Product) => void;
   onAdjustStock: (inventoryId: string, action: "In" | "Out", qty: number) => void;
   onInspectInventory: (inventoryId: string) => void;
@@ -41,6 +45,7 @@ export function ProductsTab({
   onOpenCreate,
   onEdit,
   onDelete,
+  onChangeCategory,
   onInitInventory,
   onAdjustStock,
   onInspectInventory,
@@ -50,12 +55,15 @@ export function ProductsTab({
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [stockFilter, setStockFilter] = useState<StockFilter>("ALL");
   const [stockQty, setStockQty] = useState<Record<string, string>>({});
+  const [updatingCatId, setUpdatingCatId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
       if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
-      if (categoryFilter !== "ALL" && p.categoryId !== categoryFilter) {
+      if (categoryFilter === "UNCATEGORIZED") {
+        if (p.categoryId) return false;
+      } else if (categoryFilter !== "ALL" && p.categoryId !== categoryFilter) {
         return false;
       }
       if (stockFilter !== "ALL") {
@@ -93,6 +101,7 @@ export function ProductsTab({
             className={selectCls}
           >
             <option value="ALL">All categories</option>
+            <option value="UNCATEGORIZED">Uncategorized</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {cat.name}
@@ -153,6 +162,7 @@ export function ProductsTab({
               <thead>
                 <tr className="border-b border-border bg-surface-muted/60 text-xs font-medium text-text-muted">
                   <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Price</th>
                   <th className="px-4 py-3">Inventory</th>
@@ -203,6 +213,31 @@ export function ProductsTab({
                             </div>
                           </div>
                         </div>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <select
+                          aria-label={`Category for ${product.name}`}
+                          disabled={updatingCatId === product.id}
+                          value={product.categoryId || ""}
+                          onChange={async (e) => {
+                            const nextId = e.target.value || null;
+                            setUpdatingCatId(product.id);
+                            try {
+                              await onChangeCategory(product.id, nextId);
+                            } finally {
+                              setUpdatingCatId(null);
+                            }
+                          }}
+                          className={`${selectCls} py-1 text-xs max-w-[165px]`}
+                        >
+                          <option value="">Uncategorized</option>
+                          {categories.map((cat) => (
+                            <option key={cat.id} value={cat.id}>
+                              {cat.name}
+                            </option>
+                          ))}
+                        </select>
                       </td>
 
                       <td className="px-4 py-3">

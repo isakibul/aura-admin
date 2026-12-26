@@ -16,6 +16,7 @@ const IMAGE_SLOTS = ["Cover", "Angle 2", "Angle 3"] as const;
 type ProductFormModalProps = {
   open: boolean;
   product: Product | null;
+  defaultCategoryId?: string | null;
   categories: Category[];
   onClose: () => void;
   onUploadImage: (file: File) => Promise<string | null>;
@@ -37,6 +38,7 @@ type ProductFormModalProps = {
 export function ProductFormModal({
   open,
   product,
+  defaultCategoryId,
   categories,
   onClose,
   onUploadImage,
@@ -82,14 +84,14 @@ export function ProductFormModal({
       setSlug("");
       setName("");
       setBrand("Aura Studio");
-      setCategoryId("");
+      setCategoryId(defaultCategoryId || "");
       setPrice("");
       setCompareAtPrice("");
       setImages(["", "", ""]);
       setDescription("");
       setStatus("PUBLISHED");
     }
-  }, [open, product]);
+  }, [open, product, defaultCategoryId]);
 
   const updateSlot = (idx: number, value: string) => {
     setImages((prev) => prev.map((item, i) => (i === idx ? value : item)));
