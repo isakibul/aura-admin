@@ -89,20 +89,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     sessionToken: {
       name:
         process.env.NODE_ENV === "production"
-          ? "__Secure-aura-admin.session-token"
-          : "aura-admin.session-token",
+          ? "__Secure-velocity-admin.session-token"
+          : "velocity-admin.session-token",
     },
     callbackUrl: {
       name:
         process.env.NODE_ENV === "production"
-          ? "__Secure-aura-admin.callback-url"
-          : "aura-admin.callback-url",
+          ? "__Secure-velocity-admin.callback-url"
+          : "velocity-admin.callback-url",
     },
     csrfToken: {
       name:
         process.env.NODE_ENV === "production"
-          ? "__Host-aura-admin.csrf-token"
-          : "aura-admin.csrf-token",
+          ? "__Host-velocity-admin.csrf-token"
+          : "velocity-admin.csrf-token",
     },
   },
   pages: {

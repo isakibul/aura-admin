@@ -139,7 +139,7 @@ export function ProductsTab({
           title="No products found"
           description={
             products.length === 0
-              ? "Add your first product to start building the Aura Shop catalog."
+              ? "Add your first product to start building the Velocity catalog."
               : "Try adjusting your search or status filter."
           }
           action={

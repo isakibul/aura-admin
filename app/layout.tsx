@@ -23,14 +23,14 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Aura Admin",
-  description: "Manage Aura Shop products, inventory, orders, users, and emails.",
+  title: "Velocity Admin",
+  description: "Manage Velocity products, inventory, orders, users, and emails.",
 };
 
 const themeScript = `
 (function() {
   try {
-    var stored = localStorage.getItem('aura-theme');
+    var stored = localStorage.getItem('velocity-theme');
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (stored === 'dark' || (!stored && prefersDark)) {
       document.documentElement.classList.add('dark');

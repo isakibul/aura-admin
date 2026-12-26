@@ -3,7 +3,7 @@
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { AuraLogo } from "@/components/icons";
+import { VelocityLogo } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { btnPrimaryCls, inputCls } from "@/components/ui";
 import { showToast } from "@/lib/toast";
@@ -70,9 +70,9 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <AuraLogo className="h-11 w-11 rounded-xl mb-4" />
+          <VelocityLogo className="h-11 w-11 rounded-xl mb-4" />
           <h1 className="text-2xl font-semibold tracking-tight text-text">
-            Aura{" "}
+            Velocity{" "}
             <span className="font-editorial font-normal text-accent-text text-[1.12em]">
               Admin
             </span>
@@ -94,7 +94,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@aura.shop"
+                placeholder="admin@velocity.shop"
                 className={inputCls}
               />
             </div>

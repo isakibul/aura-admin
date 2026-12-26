@@ -3,7 +3,7 @@
 import { signOut } from "next-auth/react";
 import React, { useState } from "react";
 import {
-  AuraLogo,
+  VelocityLogo,
   ExternalLinkIcon,
   FolderIcon,
   LayoutDashboardIcon,
@@ -151,10 +151,10 @@ export function AdminShell({
     <div className="flex h-full flex-col">
       <div className="flex h-15 items-center justify-between border-b border-border px-4">
         <div className="flex items-center gap-2.5">
-          <AuraLogo className="h-7.5 w-7.5" />
+          <VelocityLogo className="h-7.5 w-7.5" />
           <div className="leading-tight">
             <div className="text-sm font-semibold tracking-tight text-text">
-              Aura Shop
+              Velocity
             </div>
             <div className="text-[11px] text-text-subtle">Admin Console</div>
           </div>

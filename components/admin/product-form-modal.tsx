@@ -83,7 +83,7 @@ export function ProductFormModal({
       setSku("");
       setSlug("");
       setName("");
-      setBrand("Aura Studio");
+      setBrand("Velocity Studio");
       setCategoryId(defaultCategoryId || "");
       setPrice("");
       setCompareAtPrice("");
@@ -170,7 +170,7 @@ export function ProductFormModal({
                 maxLength={10}
                 value={sku}
                 onChange={(e) => setSku(e.target.value.toUpperCase())}
-                placeholder="AURA-001"
+                placeholder="VELO-001"
                 className={`${inputCls} font-mono uppercase`}
               />
             </div>
@@ -263,7 +263,7 @@ export function ProductFormModal({
               type="text"
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
-              placeholder="Aura Studio"
+              placeholder="Velocity Studio"
               className={inputCls}
             />
           </div>
