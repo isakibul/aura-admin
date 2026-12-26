@@ -48,6 +48,7 @@ export type AdminUserUpdatePayload = {
 type UsersTabProps = {
   users: AdminUserRecord[];
   currentUserId?: string;
+  currentUserRole?: Role;
   meta: PaginationMeta | null;
   page: number;
   onPageChange: (next: number) => void;
@@ -62,6 +63,7 @@ type UsersTabProps = {
 export function UsersTab({
   users,
   currentUserId,
+  currentUserRole = "ADMIN",
   meta,
   page,
   onPageChange,
@@ -69,6 +71,7 @@ export function UsersTab({
   onUpdateUser,
   onDeleteUser,
 }: UsersTabProps) {
+  const isSuperAdmin = currentUserRole === "SUPERADMIN";
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"ALL" | Role>("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | AccountStatus>("ALL");
@@ -102,11 +105,18 @@ export function UsersTab({
   const roleCounts = useMemo(() => {
     let regularUsers = 0;
     let admins = 0;
+    let superadmins = 0;
     for (const u of users) {
-      if (u.role === "ADMIN") admins += 1;
+      if (u.role === "SUPERADMIN") superadmins += 1;
+      else if (u.role === "ADMIN") admins += 1;
       else regularUsers += 1;
     }
-    return { ALL: users.length, USER: regularUsers, ADMIN: admins };
+    return {
+      ALL: users.length,
+      USER: regularUsers,
+      ADMIN: admins,
+      SUPERADMIN: superadmins,
+    };
   }, [users]);
 
   const filtered = useMemo(() => {
@@ -126,7 +136,9 @@ export function UsersTab({
     setNewEmail("");
     setNewPassword("");
     setShowNewPassword(false);
-    setNewRole(roleFilter === "ADMIN" ? "ADMIN" : "USER");
+    setNewRole(
+      isSuperAdmin && roleFilter !== "ALL" ? roleFilter : "USER",
+    );
     setNewStatus("ACTIVE");
     setNewVerified(true);
     setCreateOpen(true);
@@ -172,7 +184,12 @@ export function UsersTab({
         name: editName.trim(),
         email: editEmail.trim().toLowerCase(),
         ...(editPassword.trim() ? { password: editPassword } : {}),
-        ...(isSelf ? {} : { role: editRole, status: editStatus }),
+        ...(isSelf
+          ? {}
+          : {
+              ...(isSuperAdmin ? { role: editRole } : {}),
+              status: editStatus,
+            }),
         verified: editVerified,
       });
       if (ok) setEditingUser(null);
@@ -205,6 +222,7 @@ export function UsersTab({
                 { id: "ALL", label: "All Accounts" },
                 { id: "USER", label: "Users" },
                 { id: "ADMIN", label: "Admins" },
+                { id: "SUPERADMIN", label: "Superadmins" },
               ] as const
             ).map((tab) => {
               const active = roleFilter === tab.id;
@@ -301,17 +319,23 @@ export function UsersTab({
                 <tbody className="divide-y divide-border">
                   {filtered.map((u) => {
                     const isSelf = u.id === currentUserId;
+                    const isProtectedAccount = u.role !== "USER" && !isSuperAdmin;
+                    const canManageAccount = isSuperAdmin || u.role === "USER";
+                    const canEditRow = isSelf || canManageAccount;
                     return (
                       <tr
                         key={u.id}
                         className="hover:bg-surface-hover/50 transition-colors"
                       >
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium text-text">
                               {u.name}
                             </span>
                             {isSelf && <Badge tone="accent">You</Badge>}
+                            {u.role === "SUPERADMIN" && (
+                              <Badge tone="info">Superadmin</Badge>
+                            )}
                           </div>
                           <div className="text-xs text-text-subtle">
                             {u.email}
@@ -320,7 +344,12 @@ export function UsersTab({
                         <td className="px-4 py-3">
                           <select
                             value={u.role}
-                            disabled={isSelf}
+                            disabled={isSelf || !isSuperAdmin}
+                            title={
+                              !isSuperAdmin
+                                ? "Only Superadmins can change roles"
+                                : undefined
+                            }
                             onChange={(e) =>
                               void onUpdateUser(u.id, {
                                 role: e.target.value as Role,
@@ -331,6 +360,7 @@ export function UsersTab({
                           >
                             <option value="USER">USER</option>
                             <option value="ADMIN">ADMIN</option>
+                            <option value="SUPERADMIN">SUPERADMIN</option>
                           </select>
                         </td>
                         <td className="px-4 py-3">
@@ -340,7 +370,7 @@ export function UsersTab({
                             </Badge>
                             <select
                               value={u.status}
-                              disabled={isSelf}
+                              disabled={isSelf || isProtectedAccount}
                               onChange={(e) =>
                                 void onUpdateUser(u.id, {
                                   status: e.target.value as AccountStatus,
@@ -359,10 +389,11 @@ export function UsersTab({
                         <td className="px-4 py-3">
                           <button
                             type="button"
+                            disabled={isProtectedAccount}
                             onClick={() =>
                               void onUpdateUser(u.id, { verified: !u.verified })
                             }
-                            className={`rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors cursor-pointer ${
+                            className={`rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${
                               u.verified
                                 ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300"
                                 : "border-border bg-surface-muted text-text-muted hover:text-text"
@@ -383,15 +414,16 @@ export function UsersTab({
                             <button
                               type="button"
                               aria-label={`Edit ${u.name}`}
+                              disabled={!canEditRow}
                               onClick={() => openEditModal(u)}
-                              className="rounded-lg p-1.5 text-text-subtle hover:bg-surface-hover hover:text-text transition-colors cursor-pointer"
+                              className="rounded-lg p-1.5 text-text-subtle hover:bg-surface-hover hover:text-text disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
                             >
                               <PencilIcon className="h-4 w-4" />
                             </button>
                             <button
                               type="button"
                               aria-label={`Delete ${u.name}`}
-                              disabled={isSelf}
+                              disabled={isSelf || !canManageAccount}
                               onClick={() => setDeletingUser(u)}
                               className="rounded-lg p-1.5 text-text-subtle hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
                             >
@@ -485,11 +517,13 @@ export function UsersTab({
               </label>
               <select
                 value={newRole}
+                disabled={!isSuperAdmin}
                 onChange={(e) => setNewRole(e.target.value as Role)}
-                className={`${selectCls} w-full`}
+                className={`${selectCls} w-full disabled:opacity-50`}
               >
                 <option value="USER">User</option>
-                <option value="ADMIN">Admin</option>
+                {isSuperAdmin && <option value="ADMIN">Admin</option>}
+                {isSuperAdmin && <option value="SUPERADMIN">Superadmin</option>}
               </select>
             </div>
             <div className="space-y-1">
@@ -601,12 +635,13 @@ export function UsersTab({
               </label>
               <select
                 value={editRole}
-                disabled={editingSelf}
+                disabled={editingSelf || !isSuperAdmin}
                 onChange={(e) => setEditRole(e.target.value as Role)}
                 className={`${selectCls} w-full disabled:opacity-50`}
               >
                 <option value="USER">User</option>
                 <option value="ADMIN">Admin</option>
+                <option value="SUPERADMIN">Superadmin</option>
               </select>
             </div>
             <div className="space-y-1">

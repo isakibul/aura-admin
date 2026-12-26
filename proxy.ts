@@ -5,7 +5,8 @@ export const proxy = auth((req) => {
   const { pathname, search } = req.nextUrl;
   const session = req.auth;
   const isLoggedIn = Boolean(session?.user && !session.error);
-  const isAdmin = session?.user?.role === "ADMIN";
+  const isAdmin =
+    session?.user?.role === "ADMIN" || session?.user?.role === "SUPERADMIN";
 
   if (pathname === "/login") {
     if (isLoggedIn && isAdmin) {

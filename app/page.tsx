@@ -62,6 +62,7 @@ export default function AdminPage() {
   const { data: session, status: sessionStatus } = useSession();
   const authLoading = sessionStatus === "loading";
   const user = !session?.error ? (session?.user ?? null) : null;
+  const isAdminRole = user?.role === "ADMIN" || user?.role === "SUPERADMIN";
 
   const [tab, setTab] = useState<AdminTab>("overview");
   const [initialLoading, setInitialLoading] = useState(true);
@@ -182,9 +183,9 @@ export default function AdminPage() {
   );
 
   useEffect(() => {
-    if (authLoading || user?.role !== "ADMIN") return;
+    if (authLoading || !isAdminRole) return;
     void loadAll(true);
-  }, [authLoading, user, loadAll]);
+  }, [authLoading, isAdminRole, loadAll]);
 
   const metrics = useMemo(() => {
     const revenue = orders
@@ -715,11 +716,11 @@ export default function AdminPage() {
     }
   };
 
-  if (authLoading || (user?.role === "ADMIN" && initialLoading)) {
+  if (authLoading || (isAdminRole && initialLoading)) {
     return <AdminPageSkeleton />;
   }
 
-  if (!user || user.role !== "ADMIN") {
+  if (!user || !isAdminRole) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
         <div className="rounded-2xl border border-border bg-surface p-8 max-w-sm w-full space-y-4 shadow-sm">
@@ -843,6 +844,7 @@ export default function AdminPage() {
           <UsersTab
             users={users}
             currentUserId={user.id}
+            currentUserRole={user.role as Role}
             meta={userMeta}
             page={userPage}
             onPageChange={setUserPage}

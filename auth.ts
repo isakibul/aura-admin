@@ -173,7 +173,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           user: { id: string; name: string; email: string; role: string };
         };
 
-        if (verified.user.role !== "ADMIN") {
+        if (
+          verified.user.role !== "ADMIN" &&
+          verified.user.role !== "SUPERADMIN"
+        ) {
           throw new AdminForbiddenError();
         }
 
