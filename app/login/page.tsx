@@ -70,14 +70,11 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <VelocityLogo className="h-11 w-11 rounded-xl mb-4" />
-          <h1 className="text-2xl font-semibold tracking-tight text-text">
-            Velocity{" "}
-            <span className="font-editorial font-normal text-accent-text text-[1.12em]">
-              Admin
-            </span>
-          </h1>
-          <p className="mt-1 text-sm text-text-muted">
+          <VelocityLogo className="h-9 mb-3" />
+          <span className="text-xs font-semibold uppercase tracking-widest text-accent-text">
+            Admin Console
+          </span>
+          <p className="mt-1.5 text-sm text-text-muted">
             Enter your administrator credentials to continue
           </p>
         </div>
