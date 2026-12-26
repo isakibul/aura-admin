@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, type AdminTab } from "@/components/admin-shell";
 import { AuditTab } from "@/components/admin/audit-tab";
 import { CategoriesTab } from "@/components/admin/categories-tab";
-import { CouponsTab } from "@/components/admin/coupons-tab";
+import { CouponsTab, type CouponFormPayload } from "@/components/admin/coupons-tab";
 import { EmailsTab } from "@/components/admin/emails-tab";
 import { OrdersTab } from "@/components/admin/orders-tab";
 import { OverviewTab } from "@/components/admin/overview-tab";
@@ -521,15 +521,7 @@ export default function AdminPage() {
     }
   };
 
-  const handleCreateCoupon = async (payload: {
-    code: string;
-    description?: string;
-    discountType: CouponType;
-    discountValue: number;
-    minOrderAmount?: number;
-    maxDiscount?: number | null;
-    usageLimit?: number | null;
-  }) => {
+  const handleCreateCoupon = async (payload: CouponFormPayload) => {
     try {
       await apiRequest("/coupons", {
         method: "POST",
@@ -542,6 +534,25 @@ export default function AdminPage() {
     } catch (error) {
       showToast(
         error instanceof ApiError ? error.message : "Failed to create coupon",
+        "error",
+      );
+      return false;
+    }
+  };
+
+  const handleUpdateCoupon = async (id: string, payload: CouponFormPayload) => {
+    try {
+      await apiRequest(`/coupons/${id}`, {
+        method: "PUT",
+        body: payload,
+        auth: true,
+      });
+      showToast("Coupon updated", "success");
+      await loadAll(true);
+      return true;
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to update coupon",
         "error",
       );
       return false;
@@ -573,11 +584,13 @@ export default function AdminPage() {
       await apiRequest(`/coupons/${id}`, { method: "DELETE", auth: true });
       showToast("Coupon deleted", "info");
       await loadAll(true);
+      return true;
     } catch (error) {
       showToast(
         error instanceof ApiError ? error.message : "Failed to delete coupon",
         "error",
       );
+      return false;
     }
   };
 
@@ -760,6 +773,7 @@ export default function AdminPage() {
           <CouponsTab
             coupons={coupons}
             onCreate={handleCreateCoupon}
+            onUpdate={handleUpdateCoupon}
             onToggleActive={handleToggleCoupon}
             onDelete={handleDeleteCoupon}
           />
