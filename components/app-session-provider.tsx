@@ -29,7 +29,7 @@ export function AppSessionProvider({
   session: Session | null;
 }) {
   return (
-    <SessionProvider session={session}>
+    <SessionProvider session={session} refetchOnWindowFocus={false}>
       <SessionTokenSync />
       {children}
     </SessionProvider>
