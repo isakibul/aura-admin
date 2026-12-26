@@ -697,6 +697,24 @@ export default function AdminPage() {
     }
   };
 
+  const handleDeleteEmail = async (id: string) => {
+    try {
+      await apiRequest(`/emails/${id}`, {
+        method: "DELETE",
+        auth: true,
+      });
+      showToast("Email deleted", "info");
+      await loadAll(true);
+      return true;
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to delete email",
+        "error",
+      );
+      return false;
+    }
+  };
+
   if (authLoading || (user?.role === "ADMIN" && initialLoading)) {
     return <AdminPageSkeleton />;
   }
@@ -834,7 +852,11 @@ export default function AdminPage() {
           />
         )}
         {tab === "emails" && (
-          <EmailsTab emails={emails} onSendEmail={handleSendEmail} />
+          <EmailsTab
+            emails={emails}
+            onSendEmail={handleSendEmail}
+            onDeleteEmail={handleDeleteEmail}
+          />
         )}
         {tab === "audit" && <AuditTab logs={auditLogs} />}
       </AdminShell>

@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { MailIcon, SearchIcon, SendIcon } from "@/components/icons";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { MailIcon, SearchIcon, SendIcon, TrashIcon } from "@/components/icons";
 import { Badge, EmptyState, btnPrimaryCls, inputCls } from "@/components/ui";
 import type { EmailRecord } from "@/lib/types";
 
@@ -12,14 +13,21 @@ type EmailsTabProps = {
     subject: string;
     body: string;
   }) => Promise<boolean>;
+  onDeleteEmail: (id: string) => Promise<boolean>;
 };
 
-export function EmailsTab({ emails, onSendEmail }: EmailsTabProps) {
+export function EmailsTab({
+  emails,
+  onSendEmail,
+  onDeleteEmail,
+}: EmailsTabProps) {
   const [recipient, setRecipient] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [search, setSearch] = useState("");
+  const [deletingEmail, setDeletingEmail] = useState<EmailRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -47,7 +55,19 @@ export function EmailsTab({ emails, onSendEmail }: EmailsTabProps) {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deletingEmail) return;
+    setDeleting(true);
+    try {
+      const ok = await onDeleteEmail(deletingEmail.id);
+      if (ok) setDeletingEmail(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
+    <>
     <div className="grid gap-6 lg:grid-cols-12">
       <section className="lg:col-span-4 rounded-xl border border-border bg-surface p-5 shadow-2xs self-start">
         <h2 className="text-sm font-semibold text-text mb-4">Compose Email</h2>
@@ -142,6 +162,14 @@ export function EmailsTab({ emails, onSendEmail }: EmailsTabProps) {
                           })
                         : ""}
                     </span>
+                    <button
+                      type="button"
+                      aria-label={`Delete email ${email.subject}`}
+                      onClick={() => setDeletingEmail(email)}
+                      className="rounded-lg p-1 text-text-subtle hover:bg-rose-500/10 hover:text-rose-500 transition-colors cursor-pointer"
+                    >
+                      <TrashIcon className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
                 <div className="font-mono text-xs text-text-muted">
@@ -156,5 +184,20 @@ export function EmailsTab({ emails, onSendEmail }: EmailsTabProps) {
         )}
       </section>
     </div>
+
+    <ConfirmDialog
+      open={Boolean(deletingEmail)}
+      title="Delete Email"
+      description={
+        deletingEmail
+          ? `Are you sure you want to permanently delete the logged email "${deletingEmail.subject}" sent to ${deletingEmail.recipient}?`
+          : ""
+      }
+      confirmLabel="Delete Email"
+      loading={deleting}
+      onConfirm={() => void handleConfirmDelete()}
+      onCancel={() => setDeletingEmail(null)}
+    />
+    </>
   );
 }
