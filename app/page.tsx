@@ -12,7 +12,11 @@ import { OrdersTab } from "@/components/admin/orders-tab";
 import { OverviewTab } from "@/components/admin/overview-tab";
 import { ProductFormModal } from "@/components/admin/product-form-modal";
 import { ProductsTab } from "@/components/admin/products-tab";
-import { UsersTab } from "@/components/admin/users-tab";
+import {
+  UsersTab,
+  type AdminUserCreatePayload,
+  type AdminUserUpdatePayload,
+} from "@/components/admin/users-tab";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PlusIcon } from "@/components/icons";
 import { AdminPageSkeleton } from "@/components/page-skeletons";
@@ -611,9 +615,28 @@ export default function AdminPage() {
     }
   };
 
+  const handleCreateUser = async (payload: AdminUserCreatePayload) => {
+    try {
+      await apiRequest("/auth/users", {
+        method: "POST",
+        body: payload,
+        auth: true,
+      });
+      showToast("User created", "success");
+      await loadAll(true);
+      return true;
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to create user",
+        "error",
+      );
+      return false;
+    }
+  };
+
   const handleUpdateUser = async (
     targetId: string,
-    payload: { role?: Role; status?: AccountStatus; verified?: boolean },
+    payload: AdminUserUpdatePayload,
   ) => {
     try {
       await apiRequest(`/auth/users/${targetId}`, {
@@ -623,11 +646,31 @@ export default function AdminPage() {
       });
       showToast("User updated", "success");
       await loadAll(true);
+      return true;
     } catch (error) {
       showToast(
         error instanceof ApiError ? error.message : "Failed to update user",
         "error",
       );
+      return false;
+    }
+  };
+
+  const handleDeleteUser = async (targetId: string) => {
+    try {
+      await apiRequest(`/auth/users/${targetId}`, {
+        method: "DELETE",
+        auth: true,
+      });
+      showToast("User deleted", "info");
+      await loadAll(true);
+      return true;
+    } catch (error) {
+      showToast(
+        error instanceof ApiError ? error.message : "Failed to delete user",
+        "error",
+      );
+      return false;
     }
   };
 
@@ -785,7 +828,9 @@ export default function AdminPage() {
             meta={userMeta}
             page={userPage}
             onPageChange={setUserPage}
-            onUpdateUser={(id, p) => void handleUpdateUser(id, p)}
+            onCreateUser={handleCreateUser}
+            onUpdateUser={handleUpdateUser}
+            onDeleteUser={handleDeleteUser}
           />
         )}
         {tab === "emails" && (
