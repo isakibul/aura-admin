@@ -13,6 +13,15 @@ const REFRESH_CACHE_TTL_MS = 10 * 1000;
 const inFlightRefreshes = new Map<string, Promise<JWT>>();
 const recentRefreshes = new Map<string, { token: JWT; expiresAt: number }>();
 
+const pruneRecentRefreshes = () => {
+  const now = Date.now();
+  for (const [k, v] of recentRefreshes) {
+    if (v.expiresAt <= now) {
+      recentRefreshes.delete(k);
+    }
+  }
+};
+
 class AdminForbiddenError extends CredentialsSignin {
   code = "Admin access required";
 }
@@ -47,6 +56,7 @@ async function performRefreshToken(token: JWT): Promise<JWT> {
     };
 
     if (token.refreshToken) {
+      pruneRecentRefreshes();
       recentRefreshes.set(token.refreshToken, {
         token: refreshed,
         expiresAt: Date.now() + REFRESH_CACHE_TTL_MS,

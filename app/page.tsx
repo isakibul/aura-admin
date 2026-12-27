@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { getSession, useSession } from "next-auth/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminShell, type AdminTab } from "@/components/admin-shell";
 import { AuditTab } from "@/components/admin/audit-tab";
 import { CategoriesTab } from "@/components/admin/categories-tab";
@@ -95,6 +95,12 @@ export default function AdminPage() {
   );
   const [customerModal, setCustomerModal] = useState<UserProfile | null>(null);
 
+  const orderPageRef = useRef(orderPage);
+  const userPageRef = useRef(userPage);
+  const initialLoadedRef = useRef(false);
+  orderPageRef.current = orderPage;
+  userPageRef.current = userPage;
+
   const loadAll = useCallback(
     async (silent = false) => {
       if (!silent) setRefreshing(true);
@@ -111,14 +117,14 @@ export default function AdminPage() {
         ] = await Promise.all([
           apiRequest<{ data: Product[] }>("/products?limit=50", { auth: true }),
           apiRequest<{ data: Order[]; meta?: PaginationMeta }>(
-            `/orders?page=${orderPage}&limit=15`,
+            `/orders?page=${orderPageRef.current}&limit=15`,
             { auth: true },
           ),
           apiRequest<{ data?: EmailRecord[] } | EmailRecord[]>("/emails", {
             auth: true,
           }),
           apiRequest<{ data: AdminUserRecord[]; meta?: PaginationMeta }>(
-            `/auth/users?page=${userPage}&limit=20`,
+            `/auth/users?page=${userPageRef.current}&limit=20`,
             { auth: true },
           ),
           apiRequest<{ data: Category[] }>("/categories").catch(() => ({
@@ -147,26 +153,14 @@ export default function AdminPage() {
         setUsers(usersRes.data || []);
         setUserMeta(usersRes.meta || null);
 
-        const invIds = loadedProducts
-          .map((p) => p.inventoryId)
-          .filter((id): id is string => Boolean(id));
-        if (invIds.length > 0) {
-          const invResults = await Promise.allSettled(
-            invIds.map((id) =>
-              apiRequest<{ id?: string; quantity: number }>(
-                `/inventories/${id}`,
-                { auth: true },
-              ),
-            ),
-          );
-          const nextStock: Record<string, number> = {};
-          invResults.forEach((r, idx) => {
-            if (r.status === "fulfilled") {
-              nextStock[r.value.id || invIds[idx]] = r.value.quantity;
-            }
-          });
-          setStockMap(nextStock);
+        const nextStock: Record<string, number> = {};
+        for (const p of loadedProducts) {
+          if (p.inventoryId && typeof p.stock === "number") {
+            nextStock[p.inventoryId] = p.stock;
+          }
         }
+        setStockMap(nextStock);
+        initialLoadedRef.current = true;
       } catch (error) {
         showToast(
           error instanceof ApiError
@@ -179,7 +173,7 @@ export default function AdminPage() {
         setRefreshing(false);
       }
     },
-    [orderPage, userPage, showToast],
+    [showToast],
   );
 
   useEffect(() => {
@@ -187,11 +181,62 @@ export default function AdminPage() {
     void loadAll(true);
   }, [authLoading, isAdminRole, loadAll]);
 
+  useEffect(() => {
+    if (!initialLoadedRef.current || authLoading || !isAdminRole) return;
+    let active = true;
+    apiRequest<{ data: Order[]; meta?: PaginationMeta }>(
+      `/orders?page=${orderPage}&limit=15`,
+      { auth: true },
+    )
+      .then((res) => {
+        if (!active) return;
+        setOrders(res.data || []);
+        setOrderMeta(res.meta || null);
+      })
+      .catch((error) => {
+        if (!active) return;
+        showToast(
+          error instanceof ApiError ? error.message : "Failed to load orders",
+          "error",
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [orderPage, authLoading, isAdminRole, showToast]);
+
+  useEffect(() => {
+    if (!initialLoadedRef.current || authLoading || !isAdminRole) return;
+    let active = true;
+    apiRequest<{ data: AdminUserRecord[]; meta?: PaginationMeta }>(
+      `/auth/users?page=${userPage}&limit=20`,
+      { auth: true },
+    )
+      .then((res) => {
+        if (!active) return;
+        setUsers(res.data || []);
+        setUserMeta(res.meta || null);
+      })
+      .catch((error) => {
+        if (!active) return;
+        showToast(
+          error instanceof ApiError ? error.message : "Failed to load users",
+          "error",
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [userPage, authLoading, isAdminRole, showToast]);
+
   const metrics = useMemo(() => {
-    const revenue = orders
+    const pageRevenue = orders
       .filter((o) => o.status !== "CANCELLED")
       .reduce((sum, o) => sum + Number(o.grandTotal), 0);
-    const pendingOrders = orders.filter((o) => o.status === "PENDING").length;
+    const revenue = analytics?.totalRevenue ?? pageRevenue;
+    const pendingOrders =
+      analytics?.statusBreakdown?.PENDING ??
+      orders.filter((o) => o.status === "PENDING").length;
     const publishedProducts = products.filter(
       (p) => p.status === "PUBLISHED",
     ).length;
@@ -199,12 +244,12 @@ export default function AdminPage() {
     return {
       revenue,
       pendingOrders,
-      totalOrders: orderMeta?.total ?? orders.length,
+      totalOrders: analytics?.totalOrders ?? orderMeta?.total ?? orders.length,
       publishedProducts,
       totalProducts: products.length,
       totalUsers: userMeta?.total ?? users.length,
     };
-  }, [orders, orderMeta, products, users, userMeta]);
+  }, [analytics, orders, orderMeta, products, users, userMeta]);
 
   const handleUploadImage = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -405,12 +450,18 @@ export default function AdminPage() {
     try {
       const apiBase =
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:8081/api";
-      const s = await getSession();
-      const res = await fetch(`${apiBase}/orders/export`, {
-        headers: s?.accessToken
-          ? { Authorization: `Bearer ${s.accessToken}` }
-          : {},
-      });
+      const fetchCsv = async () => {
+        const s = await getSession();
+        return fetch(`${apiBase}/orders/export`, {
+          headers: s?.accessToken
+            ? { Authorization: `Bearer ${s.accessToken}` }
+            : {},
+        });
+      };
+      let res = await fetchCsv();
+      if (res.status === 401) {
+        res = await fetchCsv();
+      }
       if (!res.ok) throw new Error("Failed to export orders");
       const csv = await res.text();
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
