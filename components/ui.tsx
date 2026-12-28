@@ -61,6 +61,7 @@ export function statusTone(status: string): BadgeTone {
     case "CONFIRMED":
       return "warning";
     case "SUPERADMIN":
+    case "DEMO_ADMIN":
       return "info";
     case "SHIPPED":
     case "ADMIN":

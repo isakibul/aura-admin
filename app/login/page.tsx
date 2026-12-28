@@ -130,10 +130,10 @@ export default function LoginPage() {
           </form>
 
           {DEMO_ADMIN_EMAIL && DEMO_ADMIN_PASSWORD && (
-            <div className="mt-5 rounded-xl border border-border bg-surface-muted/70 p-3.5">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
-                  Demo account
+            <div className="mt-5 rounded-xl border border-brand/25 bg-accent-soft/45 p-3.5">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-text">
+                  Demo Admin (Read-Only)
                 </span>
                 <button
                   type="button"
@@ -147,6 +147,9 @@ export default function LoginPage() {
                   Fill credentials
                 </button>
               </div>
+              <p className="mb-2 text-[11px] text-text-muted">
+                Explore all dashboards &amp; data safely — mutations are disabled.
+              </p>
               <div className="space-y-0.5 font-mono text-[11px] text-text-muted">
                 <div>{DEMO_ADMIN_EMAIL}</div>
                 <div>{DEMO_ADMIN_PASSWORD}</div>

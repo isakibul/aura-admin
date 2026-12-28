@@ -72,6 +72,7 @@ export function UsersTab({
   onDeleteUser,
 }: UsersTabProps) {
   const isSuperAdmin = currentUserRole === "SUPERADMIN";
+  const isDemoAdmin = currentUserRole === "DEMO_ADMIN";
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"ALL" | Role>("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | AccountStatus>("ALL");
@@ -104,16 +105,19 @@ export function UsersTab({
 
   const roleCounts = useMemo(() => {
     let regularUsers = 0;
+    let demoAdmins = 0;
     let admins = 0;
     let superadmins = 0;
     for (const u of users) {
       if (u.role === "SUPERADMIN") superadmins += 1;
       else if (u.role === "ADMIN") admins += 1;
+      else if (u.role === "DEMO_ADMIN") demoAdmins += 1;
       else regularUsers += 1;
     }
     return {
       ALL: users.length,
       USER: regularUsers,
+      DEMO_ADMIN: demoAdmins,
       ADMIN: admins,
       SUPERADMIN: superadmins,
     };
@@ -221,6 +225,7 @@ export function UsersTab({
               [
                 { id: "ALL", label: "All Accounts" },
                 { id: "USER", label: "Users" },
+                { id: "DEMO_ADMIN", label: "Demo" },
                 { id: "ADMIN", label: "Admins" },
                 { id: "SUPERADMIN", label: "Superadmins" },
               ] as const
@@ -319,9 +324,11 @@ export function UsersTab({
                 <tbody className="divide-y divide-border">
                   {filtered.map((u) => {
                     const isSelf = u.id === currentUserId;
-                    const isProtectedAccount = u.role !== "USER" && !isSuperAdmin;
-                    const canManageAccount = isSuperAdmin || u.role === "USER";
-                    const canEditRow = isSelf || canManageAccount;
+                    const isProtectedAccount =
+                      isDemoAdmin || (u.role !== "USER" && !isSuperAdmin);
+                    const canManageAccount =
+                      !isDemoAdmin && (isSuperAdmin || u.role === "USER");
+                    const canEditRow = !isDemoAdmin && (isSelf || canManageAccount);
                     return (
                       <tr
                         key={u.id}
@@ -335,6 +342,9 @@ export function UsersTab({
                             {isSelf && <Badge tone="accent">You</Badge>}
                             {u.role === "SUPERADMIN" && (
                               <Badge tone="info">Superadmin</Badge>
+                            )}
+                            {u.role === "DEMO_ADMIN" && (
+                              <Badge tone="info">Demo Admin</Badge>
                             )}
                           </div>
                           <div className="text-xs text-text-subtle">
@@ -359,6 +369,7 @@ export function UsersTab({
                             className="rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-1 text-xs text-text disabled:opacity-50 focus:border-brand focus:outline-none cursor-pointer"
                           >
                             <option value="USER">USER</option>
+                            <option value="DEMO_ADMIN">DEMO_ADMIN</option>
                             <option value="ADMIN">ADMIN</option>
                             <option value="SUPERADMIN">SUPERADMIN</option>
                           </select>
@@ -522,6 +533,7 @@ export function UsersTab({
                 className={`${selectCls} w-full disabled:opacity-50`}
               >
                 <option value="USER">User</option>
+                {isSuperAdmin && <option value="DEMO_ADMIN">Demo Admin (Read-Only)</option>}
                 {isSuperAdmin && <option value="ADMIN">Admin</option>}
                 {isSuperAdmin && <option value="SUPERADMIN">Superadmin</option>}
               </select>
@@ -640,6 +652,7 @@ export function UsersTab({
                 className={`${selectCls} w-full disabled:opacity-50`}
               >
                 <option value="USER">User</option>
+                <option value="DEMO_ADMIN">Demo Admin (Read-Only)</option>
                 <option value="ADMIN">Admin</option>
                 <option value="SUPERADMIN">Superadmin</option>
               </select>

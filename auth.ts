@@ -184,6 +184,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         };
 
         if (
+          verified.user.role !== "DEMO_ADMIN" &&
           verified.user.role !== "ADMIN" &&
           verified.user.role !== "SUPERADMIN"
         ) {

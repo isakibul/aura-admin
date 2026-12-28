@@ -42,7 +42,7 @@ type NavItem = {
 type AdminShellProps = {
   activeTab: AdminTab;
   onTabChange: (tab: AdminTab) => void;
-  user: { name?: string | null; email?: string | null };
+  user: { name?: string | null; email?: string | null; role?: string | null };
   counts: {
     products: number;
     categories: number;
@@ -232,8 +232,15 @@ export function AdminShell({
               {initials}
             </div>
             <div className="min-w-0 leading-tight">
-              <div className="truncate text-xs font-semibold text-text">
-                {user.name || "Admin"}
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-xs font-semibold text-text">
+                  {user.name || "Admin"}
+                </span>
+                {user.role === "DEMO_ADMIN" && (
+                  <span className="shrink-0 rounded bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-300">
+                    Demo
+                  </span>
+                )}
               </div>
               <div className="truncate text-[11px] text-text-subtle">
                 {user.email}
@@ -308,6 +315,16 @@ export function AdminShell({
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+          {user.role === "DEMO_ADMIN" && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-800 dark:text-sky-200">
+              <div className="flex items-center gap-2">
+                <ShieldIcon className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+                <span>
+                  <strong>Read-Only Demo Mode:</strong> You can inspect all live dashboards, orders, products, users, and audit logs. Create, edit, and delete actions are disabled.
+                </span>
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>

@@ -62,7 +62,10 @@ export default function AdminPage() {
   const { data: session, status: sessionStatus } = useSession();
   const authLoading = sessionStatus === "loading";
   const user = !session?.error ? (session?.user ?? null) : null;
-  const isAdminRole = user?.role === "ADMIN" || user?.role === "SUPERADMIN";
+  const isAdminRole =
+    user?.role === "DEMO_ADMIN" ||
+    user?.role === "ADMIN" ||
+    user?.role === "SUPERADMIN";
 
   const [tab, setTab] = useState<AdminTab>("overview");
   const [initialLoading, setInitialLoading] = useState(true);
