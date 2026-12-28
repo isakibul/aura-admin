@@ -3,7 +3,7 @@
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { VelocityLogo } from "@/components/icons";
+import { NextGearLogo } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { btnPrimaryCls, inputCls } from "@/components/ui";
 import { showToast } from "@/lib/toast";
@@ -70,7 +70,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <VelocityLogo className="h-11 mb-3" />
+          <NextGearLogo className="h-11 mb-3" />
           <span className="text-xs font-semibold uppercase tracking-widest text-accent-text">
             Admin Console
           </span>
@@ -91,7 +91,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@velocity.shop"
+                placeholder="admin@nextgear.shop"
                 className={inputCls}
               />
             </div>

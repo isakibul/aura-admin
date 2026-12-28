@@ -19,7 +19,7 @@
   --accent-fg: #f8fafc;
   --accent-soft: rgba(22, 45, 84, 0.1);
   --accent-text: #162d54;
-  --brand: #1e3a6d;
+  --brand: #009ec9;
   color-scheme: light;
 }
 
@@ -40,7 +40,7 @@
   --accent-fg: #f8fafc;
   --accent-soft: rgba(36, 71, 133, 0.24);
   --accent-text: #7aa6eb;
-  --brand: #3b67b0;
+  --brand: #00b4e0;
   color-scheme: dark;
 }
 

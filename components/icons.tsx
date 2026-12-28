@@ -1,18 +1,18 @@
 type IconProps = { className?: string };
 
-export function VelocityLogo({ className = "h-7" }: IconProps) {
+export function NextGearLogo({ className = "h-7" }: IconProps) {
   return (
     <span className={`inline-flex shrink-0 items-center ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo_light.png"
-        alt="Velocity"
+        alt="NextGear"
         className="h-full w-auto object-contain block dark:hidden"
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo_dark.png"
-        alt="Velocity"
+        alt="NextGear"
         className="h-full w-auto object-contain hidden dark:block"
       />
     </span>

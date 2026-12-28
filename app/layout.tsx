@@ -23,14 +23,14 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Velocity Admin",
-  description: "Manage Velocity products, inventory, orders, users, and emails.",
+  title: "NextGear Admin",
+  description: "Manage NextGear products, inventory, orders, users, and emails.",
 };
 
 const themeScript = `
 (function() {
   try {
-    var stored = localStorage.getItem('velocity-theme');
+    var stored = localStorage.getItem('nextgear-theme');
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (stored === 'dark' || (!stored && prefersDark)) {
       document.documentElement.classList.add('dark');

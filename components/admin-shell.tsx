@@ -3,7 +3,7 @@
 import { signOut } from "next-auth/react";
 import React, { useState } from "react";
 import {
-  VelocityLogo,
+  NextGearLogo,
   ExternalLinkIcon,
   FolderIcon,
   LayoutDashboardIcon,
@@ -150,7 +150,7 @@ export function AdminShell({
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex h-15 items-center justify-between border-b border-border px-4">
-        <VelocityLogo className="h-8" />
+        <NextGearLogo className="h-8" />
         <button
           type="button"
           onClick={() => setMobileOpen(false)}

@@ -482,7 +482,7 @@ export function UsersTab({
               required
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="jane@velocity.shop"
+              placeholder="jane@nextgear.shop"
               className={inputCls}
             />
           </div>

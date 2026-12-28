@@ -83,7 +83,7 @@ export function ProductFormModal({
       setSku("");
       setSlug("");
       setName("");
-      setBrand("Velocity Studio");
+      setBrand("NextGear Studio");
       setCategoryId(defaultCategoryId || "");
       setPrice("");
       setCompareAtPrice("");
@@ -263,7 +263,7 @@ export function ProductFormModal({
               type="text"
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
-              placeholder="Velocity Studio"
+              placeholder="NextGear Studio"
               className={inputCls}
             />
           </div>

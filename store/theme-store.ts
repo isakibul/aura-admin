@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 export type Theme = "light" | "dark";
 
-const STORAGE_KEY = "velocity-theme";
+const STORAGE_KEY = "nextgear-theme";
 
 type ThemeState = {
   theme: Theme;
